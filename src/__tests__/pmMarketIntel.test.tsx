@@ -11,6 +11,8 @@ import { validatePublicCompetitorSourceUrl } from '../services/marketIntel/compe
 import { ProjectProvider } from '../context/ProjectContext';
 import { FeedbackHubView } from '../components/views/FeedbackHubView';
 import { CompetitorIntelligenceView } from '../components/views/CompetitorIntelligenceView';
+import { UserIssuesView } from '../components/views/UserIssuesView';
+import { initialFeedback, initialProblemClusters } from '../data/initialSeedData';
 
 vi.mock('../services/repositories/meetingRepository', () => ({
   meetingRepository: {
@@ -170,5 +172,30 @@ describe('PM Intelligence — 18-Row Feedback CSV, Provenance & Competitor Fixtu
     });
     fireEvent.click(screen.getByRole('button', { name: /Save Source/i }));
     expect(screen.getByRole('alert')).toHaveTextContent(/already registered/i);
+  });
+
+  it('includes balanced real PostHog & competitor success and failure records across Feedback, Clusters, and Competitors', () => {
+    const hasPositiveResolved = initialFeedback.some(
+      (f) => f.sentiment === 'positive' && f.id === 'ph-resolved-32479'
+    );
+    const hasNegativeFailure = initialFeedback.some(
+      (f) => f.sentiment === 'negative' && f.id === 'ph-appstore-11083749598'
+    );
+    expect(hasPositiveResolved).toBe(true);
+    expect(hasNegativeFailure).toBe(true);
+    expect(initialProblemClusters.some((c) => c.sentiment === 'positive' && c.status === 'promoted')).toBe(true);
+    expect(initialProblemClusters.some((c) => c.sentiment === 'negative' && c.severity === 'critical')).toBe(true);
+
+    const growthbook = COMPETITOR_WATCHLIST_SEED.find((c) => c.id === 'COMP-GROWTHBOOK');
+    expect(growthbook?.events.some((e) => e.category === 'feature-and-sdk-launch')).toBe(true);
+
+    render(
+      <ProjectProvider>
+        <UserIssuesView />
+      </ProjectProvider>
+    );
+    expect(screen.getByText(/RESOLVED • VERIFIED WIN/i)).toBeInTheDocument();
+    expect(screen.getByText(/Outcome: Resolved & Closed/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mobile SDK Replay PII Masking/i)).toBeInTheDocument();
   });
 });

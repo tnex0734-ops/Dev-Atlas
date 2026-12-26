@@ -40,7 +40,7 @@ export interface LiveRepoSummaryPayload {
   commits: RepoCommitSummary[];
 }
 
-const MARKET_CACHE_KEY = 'devatlas_live_market_cache_v1';
+const MARKET_CACHE_KEY = 'devatlas_live_market_cache_v2';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export function getCachedLiveMarket(): LiveMarketPayload | null {

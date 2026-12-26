@@ -89,9 +89,21 @@ export const UserIssuesView: React.FC = () => {
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <StatusBadge
-                      label={`${cluster.severity.toUpperCase()} PRIORITY`}
-                      variant={cluster.severity === 'critical' ? 'red' : cluster.severity === 'high' ? 'amber' : 'neutral'}
-                      dot={cluster.severity === 'critical'}
+                      label={
+                        cluster.sentiment === 'positive'
+                          ? 'RESOLVED • VERIFIED WIN'
+                          : `${cluster.severity.toUpperCase()} PRIORITY`
+                      }
+                      variant={
+                        cluster.sentiment === 'positive'
+                          ? 'green'
+                          : cluster.severity === 'critical'
+                            ? 'red'
+                            : cluster.severity === 'high'
+                              ? 'amber'
+                              : 'neutral'
+                      }
+                      dot={cluster.severity === 'critical' || cluster.sentiment === 'positive'}
                     />
                     <span className="font-mono text-xs text-[#171717] bg-[#f5f5f5] px-2 py-0.5 rounded-[4px] border border-[#ebebeb] font-medium">
                       {cluster.userCount.toLocaleString()} Users Affected
@@ -153,10 +165,24 @@ export const UserIssuesView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-[6px] bg-[#fef2f2] border border-[#fecaca] text-xs font-mono flex items-center justify-between text-[#ee0000]">
+                <div
+                  className={`p-3 rounded-[6px] border text-xs font-mono flex items-center justify-between ${
+                    cluster.sentiment === 'positive' || cluster.status === 'promoted'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-[#fef2f2] border-[#fecaca] text-[#ee0000]'
+                  }`}
+                >
                   <div className="flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-[#ee0000]" />
-                    <span>Velocity Alert: {cluster.trend}</span>
+                    {cluster.sentiment === 'positive' || cluster.status === 'promoted' ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                    ) : (
+                      <TrendingUp className="h-4 w-4 text-[#ee0000]" aria-hidden="true" />
+                    )}
+                    <span>
+                      {cluster.sentiment === 'positive' || cluster.status === 'promoted'
+                        ? `Outcome: ${cluster.trend}`
+                        : `Velocity Alert: ${cluster.trend}`}
+                    </span>
                   </div>
                   <span className="text-[#52525b]">{cluster.aiInsight.velocityNote}</span>
                 </div>

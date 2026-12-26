@@ -9,7 +9,8 @@ import {
 } from '../../types/expansionTypes';
 import { COMPETITOR_WATCHLIST_SEED } from '../../data/pmDemoFixtures';
 
-const STORAGE_KEY = 'devatlas_competitor_watchlist_v2';
+const STORAGE_KEY = 'devatlas_competitor_watchlist_v3';
+const LEGACY_STORAGE_KEY = 'devatlas_competitor_watchlist_v2';
 
 export function loadCompetitorWatchlist(): CompetitorWatchlistItem[] {
   try {
@@ -17,6 +18,19 @@ export function loadCompetitorWatchlist(): CompetitorWatchlistItem[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      const parsedLegacy = JSON.parse(legacyRaw);
+      if (Array.isArray(parsedLegacy) && parsedLegacy.length > 0) {
+        const seedIds = new Set(COMPETITOR_WATCHLIST_SEED.map((c) => c.id));
+        const customOnly = (parsedLegacy as CompetitorWatchlistItem[]).filter(
+          (c) => !seedIds.has(c.id)
+        );
+        const migrated = [...COMPETITOR_WATCHLIST_SEED, ...customOnly];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        return migrated;
+      }
     }
   } catch { }
   return COMPETITOR_WATCHLIST_SEED;

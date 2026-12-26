@@ -53,6 +53,9 @@ interface GitHubIssue {
   body?: string | null;
   html_url: string;
   created_at: string;
+  closed_at?: string | null;
+  state?: string;
+  state_reason?: string | null;
   comments: number;
   pull_request?: unknown;
   user?: { login?: string | null };
@@ -182,6 +185,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const [
     coreBugsRes,
+    resolvedBugsRes,
     androidIssuesRes,
     iosIssuesRes,
     featuresRes,
@@ -194,6 +198,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   ] = await Promise.all([
     fetchJsonWithTimeout<GitHubIssue[]>(
       'https://api.github.com/repos/PostHog/posthog/issues?labels=bug&state=open&sort=comments&direction=desc&per_page=8',
+      ghHeaders
+    ),
+    fetchJsonWithTimeout<GitHubIssue[]>(
+      'https://api.github.com/repos/PostHog/posthog/issues?labels=bug&state=closed&sort=comments&direction=desc&per_page=5',
       ghHeaders
     ),
     fetchJsonWithTimeout<GitHubIssue[]>(
@@ -230,25 +238,33 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     ),
     ...COMPETITOR_REPOS.map((comp) =>
       fetchJsonWithTimeout<GitHubRelease[]>(
-        `https://api.github.com/repos/${comp.repo}/releases?per_page=2`,
+        `https://api.github.com/repos/${comp.repo}/releases?per_page=3`,
         ghHeaders
       )
     ),
   ]);
 
   if (!coreBugsRes.ok) sourceErrors.push(`PostHog/posthog bugs HTTP ${coreBugsRes.status}`);
+  if (!resolvedBugsRes.ok) sourceErrors.push(`PostHog/posthog resolved HTTP ${resolvedBugsRes.status}`);
   if (!appStoreRes.ok) sourceErrors.push(`Apple App Store RSS HTTP ${appStoreRes.status}`);
   if (!hnRes.ok) sourceErrors.push(`Hacker News Algolia HTTP ${hnRes.status}`);
   if (!soRes.ok) sourceErrors.push(`StackOverflow API HTTP ${soRes.status}`);
 
   const appStoreItems = (appStoreRes.data?.feed?.entry || [])
-    .slice(1, 5)
+    .slice(1, 7)
     .map((entry, idx) => {
       const ratingNum = Number(entry['im:rating']?.label || '4');
-      const sentiment: 'positive' | 'neutral' | 'negative' =
-        ratingNum >= 4 ? 'positive' : ratingNum === 3 ? 'neutral' : 'negative';
       const title = cleanExcerpt(entry.title?.label, 90) || 'App Store Review';
       const content = cleanExcerpt(entry.content?.label, 220) || title;
+      const lower = `${title} ${content}`.toLowerCase();
+      const mentionsFailure =
+        lower.includes('unable to') ||
+        lower.includes('nothing happens') ||
+        lower.includes('does not work') ||
+        lower.includes('could not proceed') ||
+        lower.includes('invalid');
+      const sentiment: 'positive' | 'neutral' | 'negative' =
+        ratingNum <= 2 ? 'negative' : ratingNum >= 4 && !mentionsFailure ? 'positive' : 'neutral';
       const author = entry.author?.name?.label || `ios_user_${idx + 1}`;
       return {
         id: `ph-appstore-${entry.id?.label || idx + 1}`,
@@ -262,13 +278,43 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         appVersion: `MiniHog v${entry['im:version']?.label || '1.0.6'}`,
         upvotes: Math.max(4, ratingNum * 6),
         aiSummary: `App Store (${ratingNum}★): ${title}`,
-        severity: (ratingNum <= 2 ? 'high' : 'low') as 'high' | 'low',
-        impactScore: ratingNum <= 2 ? 82 : 64,
+        severity: (ratingNum <= 2 ? 'high' : mentionsFailure ? 'medium' : 'low') as 'high' | 'medium' | 'low',
+        impactScore: ratingNum <= 2 ? 82 : mentionsFailure ? 74 : 65,
         affectedUsersEstimate: 75,
         productArea: 'iOS Mobile Client (MiniHog)',
         tags: ['App Store', 'PostHog', 'iOS'],
         sourceUrl: entry.link?.attributes?.href || 'https://apps.apple.com/us/app/id6477490339',
         externalRef: 'App Store #6477490339',
+      };
+    });
+
+  const resolvedGithubItems = (resolvedBugsRes.data || [])
+    .filter((issue) => !issue.pull_request && (!issue.state_reason || issue.state_reason === 'completed'))
+    .slice(0, 2)
+    .map((issue) => {
+      const labels = (issue.labels || []).map((l) => l.name || '').filter(Boolean);
+      const reactions = issue.reactions?.total_count || 0;
+      const votes = Math.max(10, reactions + (issue.comments || 0));
+      const closedDate = (issue.closed_at || issue.created_at).slice(0, 10);
+      return {
+        id: `ph-resolved-${issue.number}`,
+        source: 'GitHub Issues' as const,
+        userHandle: `@${issue.user?.login || 'community'}`,
+        rating: 5,
+        comment: `Resolved Fix (#${issue.number}): ${issue.title} — Completed & closed on ${closedDate} (${issue.comments} discussion comments).`,
+        date: closedDate,
+        sentiment: 'positive' as const,
+        platform: 'Web' as const,
+        appVersion: 'PostHog Resolved',
+        upvotes: votes,
+        aiSummary: `Resolved Fix #${issue.number}: ${issue.title}`,
+        severity: 'low' as const,
+        impactScore: Math.min(92, Math.max(66, 58 + Math.round((issue.comments || 10) / 2))),
+        affectedUsersEstimate: Math.max(80, votes * 6),
+        productArea: inferProductArea(labels, issue.title),
+        tags: ['PostHog', 'Resolved Fix', ...labels.slice(0, 1)],
+        sourceUrl: issue.html_url,
+        externalRef: `PostHog/posthog#${issue.number}`,
       };
     });
 
@@ -401,6 +447,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const feedbackItems = [
     ...appStoreItems,
+    ...resolvedGithubItems,
     ...androidSdkItems,
     ...iosSdkItems,
     ...hnItems,
@@ -434,7 +481,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (!resp?.ok) {
       sourceErrors.push(`${comp.competitorName} releases HTTP ${resp?.status ?? 502}`);
     }
-    const releases = (resp?.data || []).slice(0, 2);
+    const releases = (resp?.data || []).slice(0, 3);
     return {
       id: comp.competitorId,
       name: comp.competitorName,
@@ -456,13 +503,21 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         const publishedAt = rel.published_at ? rel.published_at.slice(0, 10) : null;
         const releaseTitle = (rel.name || rel.tag_name || 'Release').trim();
         const snippet = cleanExcerpt(rel.body, 210) || `Published release ${rel.tag_name} on ${comp.repo}.`;
+        const bodyLower = `${releaseTitle} ${snippet}`.toLowerCase();
+        const isPatchOrFix =
+          bodyLower.includes('security') ||
+          bodyLower.includes('vulnerability') ||
+          bodyLower.includes('cve-') ||
+          bodyLower.includes('ghsa-') ||
+          bodyLower.includes('bug fix') ||
+          bodyLower.includes('fixes');
         return {
           eventId: `LIVE-${comp.competitorId}-${rel.tag_name}`.replace(/[^a-zA-Z0-9_-]/g, '-'),
           competitorId: comp.competitorId,
           competitorName: comp.competitorName,
           publishedAt,
           capturedAt,
-          category: 'sdk-and-platform-release',
+          category: isPatchOrFix ? 'security-and-bugfix-patch' : 'feature-and-sdk-launch',
           title: releaseTitle,
           classification: 'confirmed' as const,
           evidenceExcerpt: snippet,
