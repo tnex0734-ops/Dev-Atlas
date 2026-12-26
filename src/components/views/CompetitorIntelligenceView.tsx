@@ -1,26 +1,24 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  Bell,
   BrainCircuit,
   CheckCircle2,
   Compass,
   ExternalLink,
-  PauseCircle,
-  PlayCircle,
   Plus,
+  RefreshCw,
   Rss,
   ShieldCheck,
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
-import { COMPETITOR_DEMO_FIXTURE_NOTICE } from '../../data/pmDemoFixtures';
 import {
   addSourceToCompetitorWatchlist,
   loadCompetitorWatchlist,
   saveCompetitorWatchlist,
   updateCompetitorEventReview,
 } from '../../services/marketIntel/competitorIntelService';
+import { mergeLiveCompetitorsIntoWatchlist } from '../../services/marketIntel/liveMarketService';
 import {
   CompetitorSourceEntry,
   CompetitorUpdateEvent,
@@ -28,15 +26,30 @@ import {
 } from '../../types/expansionTypes';
 
 export const CompetitorIntelligenceView: React.FC = () => {
-  const { addPRD, logDecision, showToast, setActiveSection } = useProject();
+  const {
+    addPRD,
+    logDecision,
+    showToast,
+    setActiveSection,
+    liveMarketPayload,
+    isSyncingLiveMarket,
+    syncLiveProductMarket,
+  } = useProject();
 
   const [watchlist, setWatchlist] = useState<CompetitorWatchlistItem[]>(() =>
     loadCompetitorWatchlist()
   );
   const [selectedCompetitorId, setSelectedCompetitorId] = useState<string>('ALL');
+  const [selectedReviewFilter, setSelectedReviewFilter] = useState<string>('ALL');
   const [selectedEventId, setSelectedEventId] = useState<string>(
     watchlist[0]?.events[0]?.eventId || ''
   );
+
+  useEffect(() => {
+    if (liveMarketPayload?.liveFetched && liveMarketPayload.competitorWatchlist?.length > 0) {
+      setWatchlist((prev) => mergeLiveCompetitorsIntoWatchlist(prev, liveMarketPayload.competitorWatchlist));
+    }
+  }, [liveMarketPayload]);
 
   // Add official source form
   const [isAddSourceOpen, setIsAddSourceOpen] = useState(false);
@@ -52,11 +65,22 @@ export const CompetitorIntelligenceView: React.FC = () => {
     const all: CompetitorUpdateEvent[] = [];
     watchlist.forEach((c) => {
       if (selectedCompetitorId === 'ALL' || c.id === selectedCompetitorId) {
-        all.push(...c.events);
+        c.events.forEach((ev) => {
+          if (selectedReviewFilter === 'ALL' || ev.reviewState === selectedReviewFilter) {
+            all.push(ev);
+          }
+        });
       }
     });
     return all.sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
-  }, [watchlist, selectedCompetitorId]);
+  }, [watchlist, selectedCompetitorId, selectedReviewFilter]);
+
+  const hasLiveCompetitorFetch = useMemo(
+    () =>
+      Boolean(liveMarketPayload?.liveFetched) ||
+      watchlist.some((c) => c.events.some((e) => !e.fixtureOnly)),
+    [liveMarketPayload, watchlist]
+  );
 
   const selectedEvent = useMemo(
     () => visibleEvents.find((e) => e.eventId === selectedEventId) || visibleEvents[0] || null,
@@ -77,29 +101,6 @@ export const CompetitorIntelligenceView: React.FC = () => {
   ) => {
     const next = watchlist.map((c) =>
       c.id === compId ? { ...c, digestFrequency: freq } : c
-    );
-    setWatchlist(next);
-    saveCompetitorWatchlist(next);
-  };
-
-  const handleTogglePauseSource = (compId: string, sourceId: string) => {
-    const next = watchlist.map((c) =>
-      c.id === compId
-        ? {
-            ...c,
-            sources: c.sources.map((s) =>
-              s.sourceId === sourceId
-                ? {
-                    ...s,
-                    paused: !s.paused,
-                    status: (!s.paused
-                      ? 'paused'
-                      : 'configured-idle') as CompetitorSourceEntry['status'],
-                  }
-                : s
-            ),
-          }
-        : c
     );
     setWatchlist(next);
     saveCompetitorWatchlist(next);
@@ -176,39 +177,138 @@ export const CompetitorIntelligenceView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#EBE5DC] pb-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Compass className="h-5 w-5 text-[#C2410C]" aria-hidden="true" />
-            <h1 className="type-page-title text-[#18181b]">Competitor Intelligence</h1>
-            <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300">
-              Source-backed demo fixture — not a live fetch
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-[#52525b] max-w-3xl text-pretty">
-            {COMPETITOR_DEMO_FIXTURE_NOTICE}
-          </p>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[#EBE5DC] pb-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Compass className="h-5 w-5 text-[#C2410C]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">Competitor Intelligence</h1>
+          <span
+            className={`font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+              hasLiveCompetitorFetch
+                ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                : 'bg-amber-100 text-amber-950 border-amber-300'
+            }`}
+          >
+            {hasLiveCompetitorFetch
+              ? 'Live GitHub Releases • PostHog Competitors'
+              : 'Source-backed demo fixture — not a live fetch'}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setActiveSection('requirements')}
-            className="btn-secondary-dark text-xs py-2 px-3"
+            disabled={isSyncingLiveMarket}
+            onClick={() => void syncLiveProductMarket(true)}
+            className="btn-secondary-dark text-xs py-1.5 px-3 disabled:opacity-60"
           >
-            <span>Open PRDs</span>
+            <RefreshCw className={`h-3.5 w-3.5 ${isSyncingLiveMarket ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>{isSyncingLiveMarket ? 'Syncing...' : 'Sync Releases'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('requirements')}
+            className="btn-secondary-dark text-xs py-1.5 px-3"
+          >
+            <span>PRDs</span>
           </button>
           <button
             type="button"
             onClick={() => setIsAddSourceOpen((v) => !v)}
-            className="btn-primary-orange text-xs py-2 px-3.5"
+            className="btn-primary-orange text-xs py-1.5 px-3.5"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Add Public Source URL</span>
+            <span>Add Source</span>
           </button>
         </div>
+      </div>
+
+      {/* Clean Dropdown Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EBE5DC] bg-white p-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter by competitor"
+            value={selectedCompetitorId}
+            onChange={(e) => setSelectedCompetitorId(e.target.value)}
+            className="rounded-lg border border-[#E4DDD2] bg-[#FAF7F2] px-3 py-1.5 font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+          >
+            <option value="ALL">Competitor: All ({watchlist.length})</option>
+            {watchlist.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.events.length})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by review status"
+            value={selectedReviewFilter}
+            onChange={(e) => setSelectedReviewFilter(e.target.value)}
+            className="rounded-lg border border-[#E4DDD2] bg-[#FAF7F2] px-3 py-1.5 font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+          >
+            <option value="ALL">Review: All</option>
+            <option value="unreviewed">Unreviewed</option>
+            <option value="linked-to-insight">Linked to PRD</option>
+          </select>
+        </div>
+
+        <details className="text-xs">
+          <summary className="cursor-pointer font-semibold text-[#C2410C] hover:underline select-none">
+            Watchlist Feeds &amp; Digest Controls ({watchlist.length})
+          </summary>
+          <div className="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {watchlist.map((comp) => (
+              <div
+                key={comp.id}
+                className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] p-3 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[#18181b]">{comp.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFollow(comp.id)}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border cursor-pointer ${
+                      comp.following
+                        ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                        : 'bg-white text-[#52525b] border-[#E4DDD2]'
+                    }`}
+                  >
+                    {comp.following ? 'Following' : 'Follow'}
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <select
+                    aria-label={`Digest frequency for ${comp.name}`}
+                    value={comp.digestFrequency}
+                    onChange={(e) =>
+                      handleChangeDigest(
+                        comp.id,
+                        e.target.value as CompetitorWatchlistItem['digestFrequency']
+                      )
+                    }
+                    className="rounded border border-[#E4DDD2] bg-white px-2 py-1 text-[11px] text-[#18181b]"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="manual">Manual</option>
+                  </select>
+                  {comp.sources[0] && (
+                    <a
+                      href={comp.sources[0].url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#C2410C] hover:underline truncate"
+                    >
+                      <Rss className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Releases</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
       </div>
 
       {/* Add official URL form */}
@@ -280,105 +380,6 @@ export const CompetitorIntelligenceView: React.FC = () => {
           </div>
         </form>
       )}
-
-      {/* Watchlist Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {watchlist.map((comp) => (
-          <article
-            key={comp.id}
-            className="rounded-xl border border-[#EBE5DC] bg-white p-4 space-y-3 text-xs"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-[#18181b]">{comp.name}</h2>
-                <p className="text-[11px] text-[#52525b]">{comp.category}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleToggleFollow(comp.id)}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border cursor-pointer ${
-                  comp.following
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                    : 'bg-[#FAF7F2] text-[#52525b] border-[#E4DDD2]'
-                }`}
-              >
-                {comp.following ? 'Following' : 'Follow'}
-              </button>
-            </div>
-
-            {/* Source Health */}
-            <div className="space-y-1.5">
-              {comp.sources.map((src) => (
-                <div
-                  key={src.sourceId}
-                  className="flex items-center justify-between gap-2 rounded bg-[#FAF7F2] px-2.5 py-1.5 border border-[#EBE5DC]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <Rss className="h-3 w-3 text-[#C2410C] shrink-0" aria-hidden="true" />
-                      <a
-                        href={src.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-semibold text-[#18181b] hover:text-[#C2410C] truncate"
-                      >
-                        {src.label}
-                      </a>
-                    </div>
-                    <div className="text-[10px] font-mono text-[#52525b]">{src.status}</div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={src.paused ? `Resume ${src.label}` : `Pause ${src.label}`}
-                    onClick={() => handleTogglePauseSource(comp.id, src.sourceId)}
-                    className="text-[#52525b] hover:text-[#18181b] cursor-pointer"
-                  >
-                    {src.paused ? (
-                      <PlayCircle className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                    ) : (
-                      <PauseCircle className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between pt-1 border-t border-[#F3EFE8] text-[11px]">
-              <label className="inline-flex items-center gap-1 text-[#52525b]">
-                <Bell className="h-3 w-3" aria-hidden="true" />
-                <span>Digest:</span>
-                <select
-                  aria-label={`Digest frequency for ${comp.name}`}
-                  value={comp.digestFrequency}
-                  onChange={(e) =>
-                    handleChangeDigest(
-                      comp.id,
-                      e.target.value as CompetitorWatchlistItem['digestFrequency']
-                    )
-                  }
-                  className="rounded border border-[#E4DDD2] bg-[#FAF7F2] px-1.5 py-0.5 text-[#18181b]"
-                >
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="manual">Manual</option>
-                </select>
-              </label>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedCompetitorId((prev) => (prev === comp.id ? 'ALL' : comp.id))
-                }
-                className="font-semibold text-[#C2410C] hover:underline cursor-pointer"
-              >
-                {selectedCompetitorId === comp.id
-                  ? 'Show All'
-                  : `Filter (${comp.events.length})`}
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
 
       {/* Verified Timeline + Side-by-Side Diff & AI Separation */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">

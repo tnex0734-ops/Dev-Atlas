@@ -32,14 +32,10 @@ import {
   MessageSquare,
   Share2,
   BookOpen,
-  LogOut,
-  UserCircle,
   RadioTower,
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
-import { useAI } from '../../context/AIContext';
 import { useAuth } from '../../context/AuthContext';
-import { AuthModal } from '../auth/AuthModal';
 import { RoleType, PlatformType, ProjectSocialLinks } from '../../types';
 import { githubService, IngestedProjectAnalysis } from '../../services/githubService';
 
@@ -63,10 +59,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     showToast,
   } = useProject();
 
-  const { user, profile, projectRole, isDemoMode, allowedRoleLenses, signOut } = useAuth();
-  const { openStudio } = useAI();
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const { projectRole, isDemoMode, allowedRoleLenses } = useAuth();
   const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [creationMode, setCreationMode] = useState<'github' | 'manual'>('github');
@@ -595,89 +588,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <span className="text-xs">Prompt AI</span>
               </button>
             )}
-
-            {/* Contextual Ask DevAtlas Action Button */}
-            <button
-              onClick={() => openStudio(activeRole === 'memory' ? 'all' : activeRole)}
-              className="flex items-center gap-2 rounded-full bg-[#FF6039] hover:bg-[#E54D26] active:scale-95 px-3.5 py-1.5 text-xs font-bold text-[#161616] transition-all cursor-pointer"
-              aria-label="Ask DevAtlas contextual assistant"
-              title="Ask DevAtlas (contextual AI)"
-            >
-              <img
-                src="/dev-ai.webp"
-                alt="Ask DevAtlas"
-                loading="eager"
-                decoding="async"
-                className="h-4 w-4 object-contain rounded-full bg-white/25 p-0.5"
-                style={{ width: 16, height: 16 }}
-              />
-              <span className="text-xs hidden sm:inline font-bold">Ask DevAtlas</span>
-            </button>
-
-            <div className="h-4 w-px bg-[#EBE5DC] mx-0.5 hidden sm:block" />
-
-            {/* User Auth & Profile Badge */}
-            <div className="relative">
-              {user ? (
-                <button
-                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="flex items-center gap-1.5 rounded-full border border-[#EBE5DC] bg-white p-1 pr-2.5 shadow-2xs hover:border-[#FF6039]/50 transition-all cursor-pointer"
-                  title={`Signed in as ${profile?.displayName || user.email} (${projectRole.toUpperCase()})`}
-                >
-                  <div className="w-6 h-6 rounded-full bg-[#18181b] text-white flex items-center justify-center text-[10px] font-bold">
-                    {(profile?.displayName || user.email || 'U')[0].toUpperCase()}
-                  </div>
-                  <span className="hidden xl:inline text-xs font-semibold text-[#18181b] max-w-[70px] truncate">
-                    {profile?.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'User'}
-                  </span>
-                  <span className="text-[10px] font-mono font-semibold bg-[#FAF7F2] border border-[#EBE5DC] px-1.5 py-0.5 rounded-full text-[#C2410C]">
-                    {projectRole.toUpperCase()}
-                  </span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => setIsAuthModalOpen(true)}
-                  className="flex items-center gap-1.5 rounded-full border border-[#18181b] bg-[#18181b] hover:bg-[#333333] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
-                  title="Sign In with Firebase"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#FF6039]" />
-                  <span>Sign In</span>
-                </button>
-              )}
-
-              {/* User Menu Dropdown */}
-              {isUserMenuOpen && user && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#EBE5DC] bg-white p-2 shadow-xl z-50 animate-scale-in">
-                  <div className="px-3 py-2 border-b border-[#EBE5DC] mb-1">
-                    <p className="text-xs font-semibold text-[#161616] truncate">{profile?.displayName || 'DevAtlas User'}</p>
-                    <p className="text-[11px] font-mono text-[#52525b] truncate">{user.email}</p>
-                    <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono font-semibold bg-[#FAF7F2] border border-[#EBE5DC] px-1.5 py-0.5 rounded text-[#C2410C]">
-                      Role: {projectRole.toUpperCase()}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      setIsAuthModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-[#161616] hover:bg-[#FAF7F2] transition-colors"
-                  >
-                    <UserCircle className="h-3.5 w-3.5 text-[#52525b]" />
-                    <span>Switch Profile / Demo</span>
-                  </button>
-                  <button
-                    onClick={async () => {
-                      setIsUserMenuOpen(false);
-                      await signOut();
-                    }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 transition-colors"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </header>
@@ -1408,9 +1318,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           </div>
         </div>
       )}
-
-      {/* Firebase Authentication Modal */}
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </>
   );
 };

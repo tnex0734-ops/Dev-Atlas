@@ -9,7 +9,7 @@ import {
 } from '../../types/expansionTypes';
 import { COMPETITOR_WATCHLIST_SEED } from '../../data/pmDemoFixtures';
 
-const STORAGE_KEY = 'devatlas_competitor_watchlist_v1';
+const STORAGE_KEY = 'devatlas_competitor_watchlist_v2';
 
 export function loadCompetitorWatchlist(): CompetitorWatchlistItem[] {
   try {
@@ -18,14 +18,14 @@ export function loadCompetitorWatchlist(): CompetitorWatchlistItem[] {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
-  } catch {}
+  } catch { }
   return COMPETITOR_WATCHLIST_SEED;
 }
 
 export function saveCompetitorWatchlist(items: CompetitorWatchlistItem[]): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {}
+  } catch { }
 }
 
 export function validatePublicCompetitorSourceUrl(rawUrl: string): {

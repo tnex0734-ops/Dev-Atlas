@@ -16,46 +16,73 @@ import { ProblemCluster } from '../../types';
 
 export const UserIssuesView: React.FC = () => {
   const { problemClusters, promoteClusterToPRD, setActiveSection } = useProject();
+  const [severityFilter, setSeverityFilter] = React.useState<'all' | 'critical' | 'high' | 'medium' | 'low'>('all');
+  const [statusFilter, setStatusFilter] = React.useState<'all' | string>('all');
+
+  const filteredClusters = problemClusters.filter((c) => {
+    const matchesSeverity = severityFilter === 'all' || c.severity === severityFilter;
+    const matchesStatus = statusFilter === 'all' || c.status === statusFilter;
+    return matchesSeverity && matchesStatus;
+  });
 
   const handlePromote = (cluster: ProblemCluster) => {
     promoteClusterToPRD(cluster.id);
   };
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-[#ee0000]" />
-            <h1 className="type-page-title text-[#18181b]">
-              AI Problem Clusters & Pipeline Triage
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Algorithmic clustering consolidating 1,000+ app store reviews and telemetry spikes into actionable engineering initiatives.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5 text-[#ee0000]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Problem Clusters
+          </h1>
+          <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-[#FAF7F2] border border-[#E4DDD2] text-[#52525b]">
+            PostHog Issues ({filteredClusters.length})
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <StatusBadge label="AI Semantic Grouping Engine Active" variant="neutral" dot />
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select
+            aria-label="Filter clusters by severity"
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value as any)}
+            className="rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b]"
+          >
+            <option value="all">Severity: All</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select
+            aria-label="Filter clusters by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b]"
+          >
+            <option value="all">Status: All</option>
+            <option value="investigating">Investigating</option>
+            <option value="in-dev">In Dev</option>
+            <option value="promoted">Promoted</option>
+          </select>
         </div>
       </div>
 
       {/* Problem Clusters List */}
-      <div className="space-y-6">
-        {problemClusters.map((cluster) => {
+      <div className="space-y-5">
+        {filteredClusters.map((cluster) => {
           const isCritical = cluster.severity === 'critical';
           const isPromoted = cluster.status === 'promoted' || cluster.status === 'in-dev';
 
           return (
             <div
               key={cluster.id}
-              className={`rounded-[12px] border bg-white p-6 sm:p-7 shadow-[0px_1px_2px_rgba(0,0,0,0.04)] transition-all ${
-                isCritical
-                  ? 'border-[#fca5a5]'
-                  : 'border-[#ebebeb] hover:border-[#a1a1a1]'
-              }`}
+              className={`rounded-[12px] border bg-white p-6 sm:p-7 shadow-[0px_1px_2px_rgba(0,0,0,0.04)] transition-all ${isCritical
+                ? 'border-[#fca5a5]'
+                : 'border-[#ebebeb] hover:border-[#a1a1a1]'
+                }`}
             >
               {/* Header row */}
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#f2f2f2] pb-4">

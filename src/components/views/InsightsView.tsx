@@ -1,17 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BrainCircuit,
   TrendingUp,
   ShieldAlert,
   Sparkles,
-  ArrowRight,
   Compass,
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
-import { StatusBadge } from '../common/StatusBadge';
 
 export const InsightsView: React.FC = () => {
   const { strategicInsights, setActiveSection } = useProject();
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const visibleInsights = strategicInsights.filter(
+    (i) => categoryFilter === 'All' || i.category === categoryFilter
+  );
 
   const categoryIcons = {
     'Behavior Shift': <TrendingUp className="h-5 w-5 text-[#047857]" />,
@@ -21,37 +23,43 @@ export const InsightsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <BrainCircuit className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Strategic AI Insights
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Cognitive synthesis of telemetry patterns, UX friction signals, and competitive dynamics.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <BrainCircuit className="h-5 w-5 text-[#171717]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Strategic Insights
+          </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <StatusBadge label="Predictive Synthesis Engine" variant="neutral" dot />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter insights by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b]"
+          >
+            <option value="All">Category: All</option>
+            <option value="Competitive Threat">Competitive Threat</option>
+            <option value="UX Opportunity">UX Opportunity</option>
+            <option value="Technical Debt">Technical Debt</option>
+            <option value="Behavior Shift">Behavior Shift</option>
+          </select>
           <button
             type="button"
             onClick={() => setActiveSection('competitors')}
             className="btn-primary-orange text-xs py-1.5 px-3"
           >
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Open Competitor Intelligence</span>
+            <span>Competitor Intel</span>
           </button>
         </div>
       </div>
 
       {/* Insights Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {strategicInsights.map((insight) => (
+        {visibleInsights.map((insight) => (
           <div
             key={insight.id}
             className="rounded-[12px] border border-[#ebebeb] bg-white p-6 shadow-[0px_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between hover:border-[#a1a1a1] transition-all"

@@ -149,7 +149,7 @@ export const RoleHomeView: React.FC = () => {
   return (
     <div className="space-y-6 motion-safe:animate-fade-in">
       {/* Header */}
-      <header className="border-b border-surface-border pb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <header className="border-b border-surface-border pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="text-xs font-mono text-ink-muted mb-1">
             <span>{activeWorkspace.code}</span>
@@ -159,7 +159,6 @@ export const RoleHomeView: React.FC = () => {
           <h1 className="type-page-title text-ink-primary break-words min-w-0">
             {cfg.title}
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-ink-secondary max-w-2xl text-pretty leading-relaxed">{cfg.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">

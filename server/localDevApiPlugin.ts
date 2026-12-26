@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { handleGoogleDocsDevRoute } from './googleDocsDevRoutes';
 import { handleGraphifyDevRoute } from './graphifyDevRoutes';
+import { handleMarketAndRepoDevRoute } from './marketLiveFetcher';
 
 interface CheckDefinition {
   id: string;
@@ -647,6 +648,16 @@ export function localDevApiPlugin(): Plugin {
           sendJson,
         });
         if (handledGraphify) return;
+
+        // 7. Live PostHog Market Intelligence & Dev-Atlas Repo Summary
+        const handledMarket = await handleMarketAndRepoDevRoute(
+          req,
+          res,
+          req.url || reqUrl,
+          rootDir,
+          sendJson
+        );
+        if (handledMarket) return;
 
         sendJson(res, 404, { error: 'Unknown API route.' });
       };

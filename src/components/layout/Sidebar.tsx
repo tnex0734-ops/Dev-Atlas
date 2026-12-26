@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Home,
   FolderKanban,
@@ -40,10 +40,14 @@ import {
   FolderLock,
   Mail,
   FileSpreadsheet,
+  LogOut,
+  UserCircle,
+  ChevronUp,
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
 import { useAI } from '../../context/AIContext';
 import { useAuth } from '../../context/AuthContext';
+import { AuthModal } from '../auth/AuthModal';
 import { NavSection, RoleType } from '../../types';
 import {
   getRoleNavigationConfig,
@@ -171,7 +175,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpenMobile, onCloseMobile })
     secondBrainNotes,
   } = useProject();
   const { openStudio } = useAI();
-  const { allowedRoleLenses, isDemoMode } = useAuth();
+  const { user, profile, projectRole, allowedRoleLenses, isDemoMode, signOut } = useAuth();
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isUserMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsUserMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isUserMenuOpen]);
 
   const roleConfig = getRoleNavigationConfig(activeRole);
   const activeRoute = getRouteEntry(activeSection);
@@ -205,58 +230,58 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpenMobile, onCloseMobile })
       case 'meetings':
         return meetings.length > 0
           ? {
-              text: `${meetings.length}`,
-              style: 'bg-[#FFF0EC] text-[#C2410C] border-[#FFD6CC]',
-            }
+            text: `${meetings.length}`,
+            style: 'bg-[#FFF0EC] text-[#C2410C] border-[#FFD6CC]',
+          }
           : null;
       case 'openIncidents':
         return openIncidentsCount > 0
           ? {
-              text: `${openIncidentsCount} open`,
-              style: 'bg-rose-50 text-rose-800 border-rose-200',
-            }
+            text: `${openIncidentsCount} open`,
+            style: 'bg-rose-50 text-rose-800 border-rose-200',
+          }
           : null;
       case 'criticalClusters':
         return criticalClusterCount > 0
           ? {
-              text: `${criticalClusterCount} critical`,
-              style: 'bg-rose-50 text-rose-800 border-rose-200',
-            }
+            text: `${criticalClusterCount} critical`,
+            style: 'bg-rose-50 text-rose-800 border-rose-200',
+          }
           : null;
       case 'openPins':
         return openPinsCount > 0
           ? {
-              text: `${openPinsCount} pins`,
-              style: 'bg-amber-50 text-amber-800 border-amber-200',
-            }
+            text: `${openPinsCount} pins`,
+            style: 'bg-amber-50 text-amber-800 border-amber-200',
+          }
           : null;
       case 'unrefinedNotes':
         return unrefinedNotesCount > 0
           ? {
-              text: `${unrefinedNotesCount} drafts`,
-              style: 'bg-amber-50 text-amber-800 border-amber-200',
-            }
+            text: `${unrefinedNotesCount} drafts`,
+            style: 'bg-amber-50 text-amber-800 border-amber-200',
+          }
           : null;
       case 'openBugs':
         return openBugsCount > 0
           ? {
-              text: `${openBugsCount} open`,
-              style: 'bg-rose-50 text-rose-800 border-rose-200',
-            }
+            text: `${openBugsCount} open`,
+            style: 'bg-rose-50 text-rose-800 border-rose-200',
+          }
           : null;
       case 'failedQA':
         return failedQACount > 0
           ? {
-              text: `${failedQACount} fail`,
-              style: 'bg-rose-50 text-rose-800 border-rose-200',
-            }
+            text: `${failedQACount} fail`,
+            style: 'bg-rose-50 text-rose-800 border-rose-200',
+          }
           : null;
       case 'criticalSecurity':
         return criticalSecCount > 0
           ? {
-              text: `${criticalSecCount} critical`,
-              style: 'bg-rose-50 text-rose-800 border-rose-200',
-            }
+            text: `${criticalSecCount} critical`,
+            style: 'bg-rose-50 text-rose-800 border-rose-200',
+          }
           : null;
       default:
         return null;
@@ -316,11 +341,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpenMobile, onCloseMobile })
                       if (isOpenMobile) onCloseMobile();
                     }}
                     aria-current={activeSection === item.section ? 'page' : undefined}
-                    className={`group flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-white text-[#18181b] font-bold border border-[#FF6039]/60'
-                        : 'text-[#3f3f46] hover:bg-white hover:text-[#18181b] border border-transparent font-medium'
-                    }`}
+                    className={`group flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] transition-colors cursor-pointer ${isActive
+                      ? 'bg-white text-[#18181b] font-bold border border-[#FF6039]/60'
+                      : 'text-[#3f3f46] hover:bg-white hover:text-[#18181b] border border-transparent font-medium'
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -386,15 +410,103 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpenMobile, onCloseMobile })
         )}
       </div>
 
-      {/* Workspace Footer */}
-      <div className="mt-6 rounded-xl border border-[#E4DDD2] bg-white p-3 text-[11px] text-[#52525b]">
-        <div className="flex items-center justify-between font-mono text-[10px]">
-          <span className="font-bold text-[#18181b]">{activeWorkspace.code}</span>
-          <span className="text-[#52525b]">{activeWorkspace.version}</span>
+      {/* Workspace & Account Footer (pinned at bottom-left) */}
+      <div className="mt-6 pt-3 border-t border-[#E4DDD2] space-y-2.5">
+        <div className="rounded-xl border border-[#E4DDD2] bg-white p-3 text-[11px] text-[#52525b]">
+          <div className="flex items-center justify-between font-mono text-[10px]">
+            <span className="font-bold text-[#18181b]">{activeWorkspace.code}</span>
+            <span className="text-[#52525b]">{activeWorkspace.version}</span>
+          </div>
+          <p className="mt-1 text-[#3f3f46] text-xs font-medium truncate">
+            {activeWorkspace.name}
+          </p>
         </div>
-        <p className="mt-1 text-[#3f3f46] text-xs font-medium truncate">
-          {activeWorkspace.name}
-        </p>
+
+        {/* Bottom-left Alex / User Auth & Profile Control */}
+        <div className="relative" ref={userMenuRef}>
+          {isUserMenuOpen && user && (
+            <div
+              role="menu"
+              aria-label="User profile actions"
+              className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl border border-[#EBE5DC] bg-white p-2 shadow-xl z-50 animate-scale-in"
+            >
+              <div className="px-3 py-2 border-b border-[#EBE5DC] mb-1">
+                <p className="text-xs font-semibold text-[#161616] truncate">
+                  {profile?.displayName || 'DevAtlas User'}
+                </p>
+                <p className="text-[11px] font-mono text-[#52525b] truncate">{user.email}</p>
+                <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono font-semibold bg-[#FAF7F2] border border-[#EBE5DC] px-1.5 py-0.5 rounded text-[#C2410C]">
+                  Role: {projectRole.toUpperCase()}
+                </div>
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setIsUserMenuOpen(false);
+                  setIsAuthModalOpen(true);
+                }}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-[#161616] hover:bg-[#FAF7F2] transition-colors cursor-pointer"
+              >
+                <UserCircle className="h-3.5 w-3.5 text-[#52525b]" />
+                <span>Switch Profile / Demo</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={async () => {
+                  setIsUserMenuOpen(false);
+                  await signOut();
+                }}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+
+          {user ? (
+            <button
+              type="button"
+              onClick={() => setIsUserMenuOpen((prev) => !prev)}
+              aria-expanded={isUserMenuOpen}
+              aria-haspopup="menu"
+              aria-label={`Account menu for ${profile?.displayName || user.email} (${projectRole.toUpperCase()})`}
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#EBE5DC] bg-white px-3 py-2 shadow-2xs hover:border-[#FF6039]/50 transition-all cursor-pointer"
+              title={`Signed in as ${profile?.displayName || user.email} (${projectRole.toUpperCase()})`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 shrink-0 rounded-full bg-[#18181b] text-white flex items-center justify-center text-[11px] font-bold">
+                  {(profile?.displayName || user.email || 'U')[0].toUpperCase()}
+                </div>
+                <div className="min-w-0 text-left">
+                  <div className="text-xs font-semibold text-[#18181b] truncate">
+                    {profile?.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'User'}
+                  </div>
+                  <div className="text-[10px] font-mono font-semibold text-[#C2410C]">
+                    {projectRole.toUpperCase()}
+                  </div>
+                </div>
+              </div>
+              <ChevronUp
+                className={`h-3.5 w-3.5 shrink-0 text-[#52525b] transition-transform ${isUserMenuOpen ? 'rotate-180' : ''
+                  }`}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsAuthModalOpen(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#18181b] bg-[#18181b] hover:bg-[#333333] px-3 py-2 text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
+              title="Sign In with Firebase"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[#FF6039]" />
+              <span>Sign In</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -450,13 +562,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpenMobile, onCloseMobile })
                         selectRole(r.id);
                         onCloseMobile();
                       }}
-                      className={`rounded-md py-1.5 px-2 text-xs font-semibold transition-colors ${
-                        activeRole === r.id
-                          ? 'bg-[#18181b] text-white'
-                          : canSwitch
+                      className={`rounded-md py-1.5 px-2 text-xs font-semibold transition-colors ${activeRole === r.id
+                        ? 'bg-[#18181b] text-white'
+                        : canSwitch
                           ? 'bg-[#FAF7F2] text-[#3f3f46] hover:bg-[#EBE5DC]'
                           : 'bg-[#FAF7F2] text-[#52525b] opacity-65 cursor-not-allowed'
-                      }`}
+                        }`}
                     >
                       {r.label}
                     </button>
@@ -469,6 +580,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpenMobile, onCloseMobile })
           </div>
         </div>
       )}
+
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </>
   );
 };

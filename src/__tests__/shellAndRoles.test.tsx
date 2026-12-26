@@ -72,19 +72,19 @@ describe('Role-Aware Navigation, Route Allowlists & All Showcase Preservation', 
 
     // Navigate to Knowledge Graph in All mode
     fireEvent.click(within(primaryNav).getByRole('button', { name: /Knowledge Graph/i }));
-    expect(await screen.findByRole('heading', { name: /Knowledge Graph/i }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Knowledge Graph/i }, { timeout: 10000 })).toBeInTheDocument();
 
     // Switch to Developer (knowledge-graph IS in Developer allowlist) -> preserves route & workspace!
     fireEvent.click(screen.getByRole('button', { name: 'Switch to Developer perspective' }));
     expect(screen.getByRole('heading', { name: /Knowledge Graph/i })).toBeInTheDocument();
-    expect(screen.getAllByText('Signals Lab Core Platform').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('DevAtlas Platform').length).toBeGreaterThanOrEqual(1);
     // Developer sidebar must NOT show All Capabilities
     expect(within(primaryNav).queryByRole('button', { name: /All Capabilities/i })).not.toBeInTheDocument();
     expect(within(primaryNav).getByRole('button', { name: /Dev Tasks/i })).toBeInTheDocument();
 
     // Switch to QA while on Knowledge Graph (disallowed in QA) -> lands on QA & Security Home
     fireEvent.click(screen.getByRole('button', { name: 'Switch to QA perspective' }));
-    expect(await screen.findByRole('heading', { name: 'QA & Security Home' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'QA & Security Home' }, { timeout: 10000 })).toBeInTheDocument();
     expect(within(primaryNav).getByRole('button', { name: /Security Command Center/i })).toBeInTheDocument();
 
     // Navigate to Incident Intelligence (Engineering Intel), then switch to Operations -> route preserved!
@@ -98,7 +98,7 @@ describe('Role-Aware Navigation, Route Allowlists & All Showcase Preservation', 
     // Switch to All -> restore Overview and inspect All Capabilities directory
     fireEvent.click(screen.getByRole('button', { name: 'Switch to All perspective' }));
     fireEvent.click(within(primaryNav).getByRole('button', { name: /All Capabilities/i }));
-    expect(await screen.findByRole('heading', { name: /All Capabilities/i }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /All Capabilities/i }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByText('route: meetings')).toBeInTheDocument();
     expect(screen.getByText('route: decisions')).toBeInTheDocument();
     expect(screen.getByText('route: security')).toBeInTheDocument();

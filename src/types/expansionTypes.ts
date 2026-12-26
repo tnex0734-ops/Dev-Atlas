@@ -127,7 +127,7 @@ export interface CompetitorSourceEntry {
   kind: 'official-changelog' | 'official-release-page' | 'rss-atom' | 'github-releases';
   url: string;
   label: string;
-  status: 'source-backed-demo-fixture' | 'configured-idle' | 'paused' | 'rate-limited' | 'error';
+  status: 'source-backed-demo-fixture' | 'live-fetched' | 'configured-idle' | 'paused' | 'rate-limited' | 'error';
   lastCheckedAt?: string;
   robotsPolicyNote: string;
   paused?: boolean;

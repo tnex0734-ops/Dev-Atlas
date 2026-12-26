@@ -61,6 +61,7 @@ export const OverviewView: React.FC = () => {
     decisions,
     meetings,
     activeRole,
+    liveRepoSummary,
   } = useProject();
 
   const { openStudio } = useAI();
@@ -158,68 +159,9 @@ export const OverviewView: React.FC = () => {
                     title={`Open GitHub repository: ${activeWorkspace.repoUrl}`}
                   >
                     <Github className="h-3 w-3" />
-                    <span className="truncate max-w-[140px]">
-                      {activeWorkspace.repoUrl.replace(/^https?:\/\/github\.com\//, '')}
+                    <span className="truncate max-w-[160px]">
+                      {liveRepoSummary ? `${liveRepoSummary.repo} (${liveRepoSummary.shortSha})` : activeWorkspace.repoUrl.replace(/^https?:\/\/github\.com\//, '')}
                     </span>
-                    <ExternalLink className="h-2.5 w-2.5 opacity-60" />
-                  </a>
-                )}
-
-                {/* Socials & Community Channels */}
-                {activeWorkspace.socialLinks?.twitter && (
-                  <a
-                    href={activeWorkspace.socialLinks.twitter}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#EBE5DC] bg-[#FAF7F2] hover:bg-white text-[#18181b] px-2.5 py-0.5 text-xs font-mono transition-all shadow-2xs hover:border-[#18181b]"
-                    title={`Open Twitter/X Profile: ${activeWorkspace.socialLinks.twitter}`}
-                  >
-                    <span className="font-bold text-[11px]">𝕏</span>
-                    <span className="truncate max-w-[120px]">
-                      {activeWorkspace.socialLinks.twitter.replace(/^https?:\/\/(www\.)?(twitter|x)\.com\//, '@')}
-                    </span>
-                    <ExternalLink className="h-2.5 w-2.5 opacity-60" />
-                  </a>
-                )}
-
-                {activeWorkspace.socialLinks?.discord && (
-                  <a
-                    href={activeWorkspace.socialLinks.discord}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 text-[#5865F2] px-2.5 py-0.5 text-xs font-mono transition-all shadow-2xs"
-                    title={`Join Discord Community: ${activeWorkspace.socialLinks.discord}`}
-                  >
-                    <MessageSquare className="h-3 w-3" />
-                    <span>Discord</span>
-                    <ExternalLink className="h-2.5 w-2.5 opacity-60" />
-                  </a>
-                )}
-
-                {activeWorkspace.socialLinks?.figma && (
-                  <a
-                    href={activeWorkspace.socialLinks.figma}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/60 hover:bg-orange-100 text-[#F24E1E] px-2.5 py-0.5 text-xs font-mono transition-all shadow-2xs"
-                    title={`Open Figma Design System: ${activeWorkspace.socialLinks.figma}`}
-                  >
-                    <PenTool className="h-3 w-3" />
-                    <span>Figma Specs</span>
-                    <ExternalLink className="h-2.5 w-2.5 opacity-60" />
-                  </a>
-                )}
-
-                {activeWorkspace.socialLinks?.docs && (
-                  <a
-                    href={activeWorkspace.socialLinks.docs}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-xs font-mono transition-all shadow-2xs"
-                    title={`Open Documentation Hub: ${activeWorkspace.socialLinks.docs}`}
-                  >
-                    <BookOpen className="h-3 w-3" />
-                    <span>Docs Hub</span>
                     <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                   </a>
                 )}
@@ -229,10 +171,6 @@ export const OverviewView: React.FC = () => {
             <h1 className="type-page-title text-[#18181b]">
               Project Progress & Delivery
             </h1>
-
-            <p className="text-sm sm:text-base text-[#52525b] leading-relaxed font-sans max-w-[65ch]">
-              Live sprint tracking across tasks, design specs, customer reviews, and release readiness.
-            </p>
 
             {/* CTAs */}
             <div className="pt-2 flex flex-wrap items-center gap-3">

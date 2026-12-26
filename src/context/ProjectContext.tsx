@@ -85,6 +85,12 @@ import {
   buildDemoLivingDocsMeeting,
   DEMO_LIVING_DOCS_MEETING_ID,
 } from '../data/livingDocsDemoData';
+import {
+  fetchLiveMarketIntel,
+  fetchLiveRepoSummary,
+  LiveMarketPayload,
+  LiveRepoSummaryPayload,
+} from '../services/marketIntel/liveMarketService';
 import { securityService } from '../security/services/securityService';
 import { evaluateSecurityGate } from '../security/services/securityGate';
 import { calculateSecurityMetrics } from '../security/services/securityMetrics';
@@ -192,6 +198,10 @@ interface ProjectContextType {
   upvoteFeedback: (id: string) => void;
   upvoteFeatureRequest: (id: string) => void;
   addFeedbackItem: (item: Omit<FeedbackItem, 'id' | 'date'>) => void;
+  liveMarketPayload: LiveMarketPayload | null;
+  isSyncingLiveMarket: boolean;
+  syncLiveProductMarket: (forceRefresh?: boolean) => Promise<void>;
+  liveRepoSummary: LiveRepoSummaryPayload | null;
 
   // Requirements & features
   prds: ProductRequirement[];
@@ -301,19 +311,22 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }, action ? 6500 : 4000);
   }, [removeToast]);
 
-  const STORAGE_KEY_WORKSPACES = 'devatlas_workspaces_v2';
+  const STORAGE_KEY_WORKSPACES = 'devatlas_workspaces_v3';
   const STORAGE_KEY_ACTIVE_WS = 'devatlas_active_ws_id';
 
   // Multi-Project Workspaces State with LocalStorage & Firestore Caching
   const [workspaces, setWorkspaces] = useState<ProjectWorkspace[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_WORKSPACES);
+      const saved = localStorage.getItem(STORAGE_KEY_WORKSPACES) || localStorage.getItem('devatlas_workspaces_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const sanitized = parsed
             .filter((w: ProjectWorkspace) => w.id !== 'ws-strix-sec' && w.id !== 'ws-default')
             .map((w: ProjectWorkspace) => {
+              if (w.id === 'ws-signals-flagship' && w.name === 'Signals Lab Core Platform') {
+                return initialWorkspaces[0];
+              }
               if (w.code === 'SHAD' || (w.name && w.name.toLowerCase().includes('shadcn'))) {
                 return { ...w, deployedUrl: undefined, socialLinks: undefined };
               }
@@ -460,7 +473,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const updated = [...filtered, newWs];
         try {
           localStorage.setItem(STORAGE_KEY_WORKSPACES, JSON.stringify(updated));
-        } catch (e) {}
+        } catch (e) { }
         return updated;
       });
 
@@ -620,7 +633,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
           notice: 'This section is not in the current role view',
         };
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const resolved = resolveSectionForRole(initialRole, requestedSection);
     return {
@@ -639,14 +652,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     try {
       const saved = localStorage.getItem('devatlas_sidebar_open');
       if (saved === 'false') return false;
-    } catch {}
+    } catch { }
     return true;
   });
 
   useEffect(() => {
     try {
       localStorage.setItem('devatlas_sidebar_open', String(isSidebarOpen));
-    } catch {}
+    } catch { }
   }, [isSidebarOpen]);
 
   // Sync role and section to URL query parameters (preserving back/forward stack)
@@ -666,7 +679,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
           window.history.pushState({ role: activeRole, section: activeSection }, '', url.toString());
         }
       }
-    } catch (e) {}
+    } catch (e) { }
   }, [activeRole, activeSection]);
 
   // Sync state on browser Back/Forward navigation
@@ -690,7 +703,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setActiveRoleState(nextRole);
         setActiveSectionState(resolved.target);
         setRoleViewNotice(resolved.redirected ? 'This section is not in the current role view' : null);
-      } catch (e) {}
+      } catch (e) { }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -756,13 +769,19 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const cached = localStorage.getItem(`devatlas_ws_${activeWorkspaceId}_data`);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed.feedback) && parsed.feedback.length >= initialFeedback.length) {
-          return parsed.feedback;
+        if (Array.isArray(parsed.feedback) && parsed.feedback.length > 0) {
+          const hasLegacyDummy = parsed.feedback.some((f: FeedbackItem) => f.id === 'fb-play-01');
+          if (!hasLegacyDummy && parsed.feedback.length >= initialFeedback.length) {
+            return parsed.feedback;
+          }
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     return initialFeedback;
   });
+  const [liveMarketPayload, setLiveMarketPayload] = useState<LiveMarketPayload | null>(null);
+  const [isSyncingLiveMarket, setIsSyncingLiveMarket] = useState<boolean>(false);
+  const [liveRepoSummary, setLiveRepoSummary] = useState<LiveRepoSummaryPayload | null>(null);
   const [problemClusters, setProblemClusters] = useState<ProblemCluster[]>(initialProblemClusters);
   const [featureRequests, setFeatureRequests] = useState<FeatureRequest[]>(initialFeatureRequests);
   const [strategicInsights, setStrategicInsights] = useState<StrategicInsight[]>(initialInsights);
@@ -808,7 +827,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return nextMeetings;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     return initialMeetings;
   });
   const [secondBrainNotes, setSecondBrainNotes] = useState<SecondBrainNote[]>(initialSecondBrainNotes);
@@ -819,6 +838,45 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [securityFindings, setSecurityFindings] = useState<SecurityFinding[]>(initialSecurityFindings);
   const [securityEvidence, setSecurityEvidence] = useState<SecurityEvidence[]>(initialSecurityEvidence);
   const [securityScanEvents, setSecurityScanEvents] = useState<SecurityScanEvent[]>(initialSecurityScanEvents);
+
+  const isTestEnv = typeof import.meta !== 'undefined' && Boolean((import.meta as { env?: { VITEST?: boolean; MODE?: string } }).env?.VITEST || (import.meta as { env?: { MODE?: string } }).env?.MODE === 'test');
+
+  const syncLiveProductMarket = useCallback(async (forceRefresh = false) => {
+    if (isTestEnv) return;
+    setIsSyncingLiveMarket(true);
+    try {
+      const payload = await fetchLiveMarketIntel(forceRefresh);
+      if (payload) {
+        setLiveMarketPayload(payload);
+        if (payload.liveFetched && payload.feedbackItems.length > 0) {
+          setFeedback((prev) => {
+            const customItems = prev.filter((item) => !item.id.startsWith('ph-issue-'));
+            const liveIds = new Set(payload.feedbackItems.map((i) => i.id));
+            return [
+              ...payload.feedbackItems,
+              ...customItems.filter((item) => !liveIds.has(item.id)),
+            ];
+          });
+        }
+        if (payload.liveFetched && payload.featureRequests.length > 0) {
+          setFeatureRequests((prev) => {
+            const customReqs = prev.filter((r) => !r.id.startsWith('ph-fr-'));
+            return [...payload.featureRequests, ...customReqs];
+          });
+        }
+      }
+    } finally {
+      setIsSyncingLiveMarket(false);
+    }
+  }, [isTestEnv]);
+
+  useEffect(() => {
+    if (isTestEnv) return;
+    void syncLiveProductMarket(false);
+    void fetchLiveRepoSummary().then((summary) => {
+      if (summary) setLiveRepoSummary(summary);
+    });
+  }, [isTestEnv, syncLiveProductMarket]);
 
   // Cross-Role Project Memory & Change Rationale State
   const [memoryEvents, setMemoryEvents] = useState<ProjectMemoryEvent[]>(initialMemoryEvents);
@@ -911,10 +969,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         prev.map((m) =>
           m.id === eventId
             ? {
-                ...m,
-                state,
-                supersededByEventId: supersedingEventId || m.supersededByEventId,
-              }
+              ...m,
+              state,
+              supersededByEventId: supersedingEventId || m.supersededByEventId,
+            }
             : m
         )
       );
@@ -1238,20 +1296,20 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       task
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setDevTasks((prev) => {
-                if (prev.some((t) => t.id === task.id)) return prev;
-                const copy = [...prev];
-                copy.splice(Math.min(taskIndex, copy.length), 0, task);
-                return copy;
-              });
-              taskRepository.saveTask(activeWorkspaceId, task).catch((err) =>
-                console.warn('[ProjectContext] Firestore restoreTask error:', err)
-              );
-              showToast(`Restored task ${task.taskCode}`, 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setDevTasks((prev) => {
+              if (prev.some((t) => t.id === task.id)) return prev;
+              const copy = [...prev];
+              copy.splice(Math.min(taskIndex, copy.length), 0, task);
+              return copy;
+            });
+            taskRepository.saveTask(activeWorkspaceId, task).catch((err) =>
+              console.warn('[ProjectContext] Firestore restoreTask error:', err)
+            );
+            showToast(`Restored task ${task.taskCode}`, 'success');
+          },
+        }
         : undefined
     );
   }, [activeWorkspaceId, devTasks, showToast]);
@@ -1319,20 +1377,20 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       bug
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setBugs((prev) => {
-                if (prev.some((b) => b.id === bug.id)) return prev;
-                const copy = [...prev];
-                copy.splice(Math.min(bugIndex, copy.length), 0, bug);
-                return copy;
-              });
-              if (bug.severity === 'Critical P0') {
-                setMetrics((m) => ({ ...m, activeP0Issues: m.activeP0Issues + 1 }));
-              }
-              showToast(`Restored bug ${bug.bugCode}`, 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setBugs((prev) => {
+              if (prev.some((b) => b.id === bug.id)) return prev;
+              const copy = [...prev];
+              copy.splice(Math.min(bugIndex, copy.length), 0, bug);
+              return copy;
+            });
+            if (bug.severity === 'Critical P0') {
+              setMetrics((m) => ({ ...m, activeP0Issues: m.activeP0Issues + 1 }));
+            }
+            showToast(`Restored bug ${bug.bugCode}`, 'success');
+          },
+        }
         : undefined
     );
   }, [bugs, showToast]);
@@ -1474,21 +1532,21 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       meeting
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setMeetings((prev) => {
-                if (prev.some((m) => m.id === meeting.id)) return prev;
-                const next = [...prev];
-                next.splice(Math.min(meetingIndex, next.length), 0, meeting);
-                persistMeetingsCache(activeWorkspaceId, next);
-                return next;
-              });
-              meetingRepository.saveMeeting(activeWorkspaceId, meeting).catch((err) =>
-                console.warn('[ProjectContext] Firestore restoreMeeting error:', err)
-              );
-              showToast(`Restored meeting ${meeting.meetingCode}`, 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setMeetings((prev) => {
+              if (prev.some((m) => m.id === meeting.id)) return prev;
+              const next = [...prev];
+              next.splice(Math.min(meetingIndex, next.length), 0, meeting);
+              persistMeetingsCache(activeWorkspaceId, next);
+              return next;
+            });
+            meetingRepository.saveMeeting(activeWorkspaceId, meeting).catch((err) =>
+              console.warn('[ProjectContext] Firestore restoreMeeting error:', err)
+            );
+            showToast(`Restored meeting ${meeting.meetingCode}`, 'success');
+          },
+        }
         : undefined
     );
   }, [activeWorkspaceId, meetings, persistMeetingsCache, showToast]);
@@ -1535,17 +1593,17 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       block
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setContextBlocks((prev) => {
-                if (prev.some((b) => b.id === block.id)) return prev;
-                const copy = [...prev];
-                copy.splice(Math.min(blockIndex, copy.length), 0, block);
-                return copy;
-              });
-              showToast('Restored Context Block', 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setContextBlocks((prev) => {
+              if (prev.some((b) => b.id === block.id)) return prev;
+              const copy = [...prev];
+              copy.splice(Math.min(blockIndex, copy.length), 0, block);
+              return copy;
+            });
+            showToast('Restored Context Block', 'success');
+          },
+        }
         : undefined
     );
   }, [contextBlocks, showToast]);
@@ -1562,20 +1620,20 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       note
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setSecondBrainNotes((prev) => {
-                if (prev.some((n) => n.id === note.id)) return prev;
-                const copy = [...prev];
-                copy.splice(Math.min(noteIndex, copy.length), 0, note);
-                return copy;
-              });
-              if (!note.isRefined) {
-                setMetrics((prev) => ({ ...prev, unrefinedNotesCount: prev.unrefinedNotesCount + 1 }));
-              }
-              showToast('Restored note to Second Brain', 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setSecondBrainNotes((prev) => {
+              if (prev.some((n) => n.id === note.id)) return prev;
+              const copy = [...prev];
+              copy.splice(Math.min(noteIndex, copy.length), 0, note);
+              return copy;
+            });
+            if (!note.isRefined) {
+              setMetrics((prev) => ({ ...prev, unrefinedNotesCount: prev.unrefinedNotesCount + 1 }));
+            }
+            showToast('Restored note to Second Brain', 'success');
+          },
+        }
         : undefined
     );
   }, [secondBrainNotes, showToast]);
@@ -1592,20 +1650,20 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       decision
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setDecisions((prev) => {
-                if (prev.some((d) => d.id === decision.id)) return prev;
-                const copy = [...prev];
-                copy.splice(Math.min(decIndex, copy.length), 0, decision);
-                return copy;
-              });
-              decisionRepository.saveDecision(activeWorkspaceId, decision).catch((err) =>
-                console.warn('[ProjectContext] Firestore restoreDecision error:', err)
-              );
-              showToast(`Restored decision ${decision.decisionCode}`, 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setDecisions((prev) => {
+              if (prev.some((d) => d.id === decision.id)) return prev;
+              const copy = [...prev];
+              copy.splice(Math.min(decIndex, copy.length), 0, decision);
+              return copy;
+            });
+            decisionRepository.saveDecision(activeWorkspaceId, decision).catch((err) =>
+              console.warn('[ProjectContext] Firestore restoreDecision error:', err)
+            );
+            showToast(`Restored decision ${decision.decisionCode}`, 'success');
+          },
+        }
         : undefined
     );
   }, [activeWorkspaceId, decisions, showToast]);
@@ -1619,17 +1677,17 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       fbItem
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setFeedback((prev) => {
-                if (prev.some((f) => f.id === fbItem.id)) return prev;
-                const copy = [...prev];
-                copy.splice(Math.min(fbIndex, copy.length), 0, fbItem);
-                return copy;
-              });
-              showToast('Restored feedback item', 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setFeedback((prev) => {
+              if (prev.some((f) => f.id === fbItem.id)) return prev;
+              const copy = [...prev];
+              copy.splice(Math.min(fbIndex, copy.length), 0, fbItem);
+              return copy;
+            });
+            showToast('Restored feedback item', 'success');
+          },
+        }
         : undefined
     );
   }, [feedback, showToast]);
@@ -1646,20 +1704,20 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       'info',
       evItem
         ? {
-            label: 'Undo',
-            onClick: () => {
-              setMemoryEvents((prev) => {
-                if (prev.some((m) => m.id === evItem.id)) return prev;
-                const copy = [...prev];
-                copy.splice(Math.min(evIndex, copy.length), 0, evItem);
-                return copy;
-              });
-              memoryRepository.saveMemoryEvent(activeWorkspaceId, evItem).catch((err) =>
-                console.warn('[ProjectContext] Firestore restoreMemoryEvent error:', err)
-              );
-              showToast('Restored memory event', 'success');
-            },
-          }
+          label: 'Undo',
+          onClick: () => {
+            setMemoryEvents((prev) => {
+              if (prev.some((m) => m.id === evItem.id)) return prev;
+              const copy = [...prev];
+              copy.splice(Math.min(evIndex, copy.length), 0, evItem);
+              return copy;
+            });
+            memoryRepository.saveMemoryEvent(activeWorkspaceId, evItem).catch((err) =>
+              console.warn('[ProjectContext] Firestore restoreMemoryEvent error:', err)
+            );
+            showToast('Restored memory event', 'success');
+          },
+        }
         : undefined
     );
   }, [activeWorkspaceId, memoryEvents, showToast]);
@@ -1726,11 +1784,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
           prev.map((f) =>
             f.id === findingId
               ? {
-                  ...f,
-                  status: status === 'verified-fixed' ? 'verified-fixed' : 'open',
-                  verifiedAt: new Date().toISOString().split('T')[0],
-                  evidenceIds: [...f.evidenceIds, newEvidence.id],
-                }
+                ...f,
+                status: status === 'verified-fixed' ? 'verified-fixed' : 'open',
+                verifiedAt: new Date().toISOString().split('T')[0],
+                evidenceIds: [...f.evidenceIds, newEvidence.id],
+              }
               : f
           )
         );
@@ -1770,15 +1828,15 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         prev.map((f) =>
           f.id === findingId
             ? {
-                ...f,
-                status: 'accepted-risk',
-                riskAcceptance: {
-                  rationale,
-                  acceptedBy: approver,
-                  acceptedAt: now,
-                  expiry,
-                },
-              }
+              ...f,
+              status: 'accepted-risk',
+              riskAcceptance: {
+                rationale,
+                acceptedBy: approver,
+                acceptedAt: now,
+                expiry,
+              },
+            }
             : f
         )
       );
@@ -1836,10 +1894,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         prev.map((f) =>
           f.id === findingId
             ? {
-                ...f,
-                status: 'fix-in-progress',
-                relatedTaskId: taskCode,
-              }
+              ...f,
+              status: 'fix-in-progress',
+              relatedTaskId: taskCode,
+            }
             : f
         )
       );
@@ -1894,6 +1952,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       upvoteFeedback,
       upvoteFeatureRequest,
       addFeedbackItem,
+      liveMarketPayload,
+      isSyncingLiveMarket,
+      syncLiveProductMarket,
+      liveRepoSummary,
       deleteFeedbackItem,
       prds,
       features,
@@ -1999,6 +2061,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       upvoteFeedback,
       upvoteFeatureRequest,
       addFeedbackItem,
+      liveMarketPayload,
+      isSyncingLiveMarket,
+      syncLiveProductMarket,
+      liveRepoSummary,
       deleteFeedbackItem,
       prds,
       features,

@@ -11,8 +11,9 @@ import {
   Copy,
   ArrowRight,
   BarChart3,
-  TrendingUp,
-  Users,
+  RefreshCw,
+  ExternalLink,
+  ChevronDown,
   Target,
   Layers,
   CheckCircle2,
@@ -59,45 +60,48 @@ import {
 } from '../common/BrandLogos';
 
 export const FeedbackHubView: React.FC = () => {
-  const { feedback, upvoteFeedback, addFeedbackItem, setActiveSection, addPRD, showToast } = useProject();
+  const {
+    feedback,
+    upvoteFeedback,
+    addFeedbackItem,
+    setActiveSection,
+    addPRD,
+    showToast,
+    liveMarketPayload,
+    isSyncingLiveMarket,
+    syncLiveProductMarket,
+  } = useProject();
 
   const [selectedSource, setSelectedSource] = useState<string>('All');
   const [selectedSentiment, setSelectedSentiment] = useState<string>('All');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showCharts, setShowCharts] = useState(false);
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [selectedFeedbackForInspection, setSelectedFeedbackForInspection] = useState<FeedbackItem | null>(null);
 
   // New feedback form state
   const [newComment, setNewComment] = useState('');
-  const [newUserHandle, setNewUserHandle] = useState('@mobile_tester');
-  const [newSource, setNewSource] = useState<any>('Google Play');
+  const [newUserHandle, setNewUserHandle] = useState('@community_user');
+  const [newSource, setNewSource] = useState<any>('GitHub Issues');
   const [newSentiment, setNewSentiment] = useState<SentimentType>('negative');
-  const [newPlatform, setNewPlatform] = useState<PlatformType>('Android');
-  const [newRating, setNewRating] = useState(5);
+  const [newPlatform, setNewPlatform] = useState<PlatformType>('Web');
+  const [newRating, setNewRating] = useState(3);
 
   const sources = [
     'All',
-    'Google Play',
-    'Reddit',
-    'App Store',
     'GitHub Issues',
-    'Discord',
     'Support Desk',
     'User Survey',
+    'Discord',
+    'Google Play',
+    'App Store',
+    'Reddit',
   ];
 
   const playStoreReviews = feedback.filter((f) => f.source === 'Google Play');
   const redditReviews = feedback.filter((f) => f.source === 'Reddit');
   const appStoreReviews = feedback.filter((f) => f.source === 'App Store');
-
-  const avgPlayStoreRating = playStoreReviews.length > 0
-    ? (playStoreReviews.reduce((sum, f) => sum + (f.rating || 0), 0) / playStoreReviews.length).toFixed(1)
-    : '4.8';
-
-  const avgAppStoreRating = appStoreReviews.length > 0
-    ? (appStoreReviews.reduce((sum, f) => sum + (f.rating || 0), 0) / appStoreReviews.length).toFixed(1)
-    : '5.0';
 
   const filteredFeedback = feedback.filter((item) => {
     const matchesSource = selectedSource === 'All' || item.source === selectedSource;
@@ -274,420 +278,201 @@ export const FeedbackHubView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EBE5DC] pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <IconBadge3D
-              icon={<MessageSquare className="h-5 w-5 text-white" />}
-              color="orange"
-              size="md"
-            />
-            <div>
-              <h1 className="type-page-title text-[#18181b]">
-                Customer Reviews & Feedback
-              </h1>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#52525b] font-sans">
-                Real-time reviews and discussions across Google Play, Reddit, App Store, and GitHub.
-              </p>
-            </div>
-          </div>
-        </div>
-
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#EBE5DC] pb-4">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setActiveSection('user-issues')}
-            className="btn-secondary-dark"
-          >
-            <span>View Problem Clusters</span>
-          </button>
-          <button
-            onClick={() => setAddModalOpen(true)}
-            className="btn-primary-orange"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Ingest Feedback</span>
-          </button>
-        </div>
-      </div>
-
-      {/* CSV Import Preview, Provenance & Derived Clusters */}
-      <FeedbackIngestionPanel
-        onPromoteClusterToPRD={(cluster: DerivedFeedbackCluster) => {
-          addPRD({
-            reqCode: `PRD-CLU-${Date.now().toString().slice(-3)}`,
-            title: `Resolve ${cluster.topic} (${cluster.count} feedback records)`,
-            problemStatement: `Derived from ${cluster.count} feedback record(s) between ${cluster.firstSeen} and ${cluster.lastSeen}. Example: "${cluster.records[0]?.text || ''}"`,
-            businessImpact: `Covers ${cluster.count} unique user reports.${
-              cluster.avgRating !== null ? ` Mean rating: ${cluster.avgRating}/5.` : ''
-            }`,
-            userStories: [
-              `As a DevAtlas user, I want ${cluster.topic.toLowerCase()} friction fixed cleanly across role and list transitions.`,
-            ],
-            acceptanceCriteria: [
-              `Address reported issues across ${cluster.records.map((r) => r.id).slice(0, 4).join(', ')}`,
-            ],
-            priority: cluster.count >= 4 ? 'P0' : 'P1',
-            targetRelease: 'Q1 2027',
-            stage: 'Discovery',
-            leadPM: 'Sarah Chen',
-            leadDesigner: 'Elena Rostova',
-            leadDev: 'Alex Rivera',
-            originFeedbackCount: cluster.count,
-          });
-          showToast(`Promoted cluster "${cluster.topic}" to PRDs & Requirements`, 'success');
-          setActiveSection('requirements');
-        }}
-        onToast={showToast}
-      />
-
-      {/* Top Channel KPI Cards (No graphs, clean metrics & strong hover states) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Google Play */}
-        <div
-          onClick={() => setSelectedSource(selectedSource === 'Google Play' ? 'All' : 'Google Play')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${
-            selectedSource === 'Google Play'
-              ? 'border-[#FF6039] bg-[#FFF9F6] shadow-sm ring-2 ring-[#FF6039]/30'
-              : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 p-1.5 shadow-2xs">
-                <GooglePlayLogo className="h-5 w-5" />
-              </div>
-              <div>
-                <span className="font-sans text-xs font-bold text-[#18181b] block">Google Play</span>
-                <span className="text-[11px] text-[#52525b] font-sans">Android Vitals</span>
-              </div>
-            </div>
-            <span className="font-sans text-xs font-semibold bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-              {playStoreReviews.length} Reviews
-            </span>
-          </div>
-
-          <div className="mt-4 flex items-baseline justify-between">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl font-bold font-sans text-[#18181b]">{avgPlayStoreRating}</span>
-              <span className="flex text-amber-500 text-sm">★★★★★</span>
-            </div>
-            <span className="text-[11px] font-sans font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-              Stable
-            </span>
-          </div>
-          <p className="mt-2 text-xs text-[#52525b] font-sans">
-            Crash vitals & rating reviews
-          </p>
-        </div>
-
-        {/* Reddit */}
-        <div
-          onClick={() => setSelectedSource(selectedSource === 'Reddit' ? 'All' : 'Reddit')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${
-            selectedSource === 'Reddit'
-              ? 'border-[#FF6039] bg-[#FFF9F6] shadow-sm ring-2 ring-[#FF6039]/30'
-              : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 border border-orange-200/80 p-1 shadow-2xs">
-                <RedditLogo className="h-6 w-6" />
-              </div>
-              <div>
-                <span className="font-sans text-xs font-bold text-[#18181b] block">Reddit</span>
-                <span className="text-[11px] text-[#52525b] font-sans">Discussions</span>
-              </div>
-            </div>
-            <span className="font-sans text-xs font-semibold bg-orange-50 text-[#C2410C] px-2.5 py-0.5 rounded-full border border-orange-200/80">
-              {redditReviews.length} Posts
-            </span>
-          </div>
-
-          <div className="mt-4 flex items-baseline justify-between">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl font-bold font-sans text-[#18181b]">
-                {redditReviews.reduce((sum, r) => sum + (r.upvotes || 0), 0)}
-              </span>
-              <span className="text-xs font-sans text-[#52525b]">Upvotes</span>
-            </div>
-            <span className="text-[11px] font-sans font-semibold text-[#C2410C] bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-full">
-              High Resonance
-            </span>
-          </div>
-          <p className="mt-2 text-xs text-[#52525b] font-sans">
-            r/AndroidDev & r/reactnative
-          </p>
-        </div>
-
-        {/* App Store */}
-        <div
-          onClick={() => setSelectedSource(selectedSource === 'App Store' ? 'All' : 'App Store')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${
-            selectedSource === 'App Store'
-              ? 'border-[#FF6039] bg-[#FFF9F6] shadow-sm ring-2 ring-[#FF6039]/30'
-              : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 border border-sky-200/80 p-1 shadow-2xs">
-                <AppStoreLogo className="h-6 w-6" />
-              </div>
-              <div>
-                <span className="font-sans text-xs font-bold text-[#18181b] block">App Store</span>
-                <span className="text-[11px] text-[#52525b] font-sans">iOS & iPadOS</span>
-              </div>
-            </div>
-            <span className="font-sans text-xs font-semibold bg-sky-50 text-sky-800 px-2.5 py-0.5 rounded-full border border-sky-200/80">
-              {appStoreReviews.length} Reviews
-            </span>
-          </div>
-
-          <div className="mt-4 flex items-baseline justify-between">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl font-bold font-sans text-[#18181b]">{avgAppStoreRating}</span>
-              <span className="flex text-amber-500 text-sm">★★★★★</span>
-            </div>
-            <span className="text-[11px] font-sans font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
-              5.0 Rating
-            </span>
-          </div>
-          <p className="mt-2 text-xs text-[#52525b] font-sans">
-            iOS 18 & stylus reviews
-          </p>
-        </div>
-
-        {/* All Streams */}
-        <div
-          onClick={() => setSelectedSource('All')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${
-            selectedSource === 'All'
-              ? 'border-[#FF6039] bg-[#FFF9F6] shadow-sm ring-2 ring-[#FF6039]/30'
-              : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#18181b] p-1.5 shadow-2xs">
-                <AllChannelsLogo className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <span className="font-sans text-xs font-bold text-[#18181b] block">All Channels</span>
-                <span className="text-[11px] text-[#52525b] font-sans">Unified Stream</span>
-              </div>
-            </div>
-            <span className="font-sans text-xs font-semibold bg-[#18181b] text-white px-2.5 py-0.5 rounded-full">
-              {feedback.length} Reviews
-            </span>
-          </div>
-
-          <div className="mt-4 flex items-baseline justify-between">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl font-bold font-sans text-[#18181b]">
-                {Math.round((feedback.filter((f) => f.sentiment === 'positive').length / (feedback.length || 1)) * 100)}%
-              </span>
-              <span className="text-xs font-sans font-medium text-emerald-700">Positive</span>
-            </div>
-            <span className="text-[11px] font-sans font-semibold text-[#E54D26] bg-[#FFF0EC] border border-[#FFD6CC] px-2 py-0.5 rounded-full">
-              7 Channels
-            </span>
-          </div>
-          <p className="mt-2 text-xs text-[#52525b] font-sans">
-            Synthesized customer feedback
-          </p>
-        </div>
-      </div>
-
-      {/* Dual Analytics Section: Bar Graph (Left) & Circle Donut Graph (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Bar Graph */}
-        <div className="col-span-12 lg:col-span-7 rounded-2xl border border-[#EBE5DC] bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between pb-3 border-b border-[#f4f4f5]">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-4.5 w-4.5 text-[#FF6039]" />
-              <h2 className="type-card-title text-base font-semibold text-[#18181b]">
-                Reviews by Channel
-              </h2>
-            </div>
-            <span className="text-xs text-[#52525b] font-sans">
-              Feedback volume & impact score
-            </span>
-          </div>
-
-          <div className="mt-4 h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={channelBarData}
-                margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
-                <XAxis dataKey="channel" tick={{ fontSize: 11, fill: '#71717a' }} stroke="#EBE5DC" />
-                <YAxis tick={{ fontSize: 11, fill: '#71717a' }} stroke="#EBE5DC" />
-                <Tooltip content={<CustomChartTooltip />} />
-                <Bar dataKey="reviews" name="Review Count" fill="#FF6039" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="severity" name="Severity Score" fill="#18181B" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Right: Circle Graph */}
-        <div className="col-span-12 lg:col-span-5 rounded-2xl border border-[#EBE5DC] bg-white p-5 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-3 border-b border-[#f4f4f5]">
-            <div className="flex items-center gap-2">
-              <Activity className="h-4.5 w-4.5 text-emerald-600" />
-              <h2 className="type-card-title text-base font-semibold text-[#18181b]">
-                Customer Sentiment
-              </h2>
-            </div>
-            <span className="text-xs text-[#52525b] font-sans">
-              12 total reviews
-            </span>
-          </div>
-
-          <div className="my-2 h-44 w-full flex items-center justify-center relative">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={sentimentDistribution}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={72}
-                  paddingAngle={4}
-                >
-                  {sentimentDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip content={<CustomChartTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-xl font-bold font-sans text-[#18181b]">75%</span>
-              <span className="text-[10px] font-sans font-medium text-emerald-700">Positive</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 font-sans pt-2 border-t border-[#f4f4f5]">
-            {sentimentDistribution.map((item) => (
-              <div key={item.name} className="flex items-center justify-between text-xs py-1 px-2.5 rounded-lg bg-[#FAF7F2] border border-[#EBE5DC]">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                  <span className="text-[#18181b] font-medium">{item.name}</span>
-                </div>
-                <span className="font-bold text-[#18181b]">{item.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Source Channel Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 border-b border-[#EBE5DC]">
-        <span className="text-xs font-sans font-semibold text-[#52525b] uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1.5">
-          <span>Source:</span>
-        </span>
-        {sources.map((s) => {
-          const count = s === 'All' ? feedback.length : feedback.filter((f) => f.source === s).length;
-          const isSelected = selectedSource === s;
-          return (
-            <button
-              key={s}
-              onClick={() => setSelectedSource(s)}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-sans font-medium border transition-all whitespace-nowrap shadow-2xs cursor-pointer ${
-                isSelected
-                  ? 'bg-[#18181b] text-white border-[#18181b] shadow-sm font-semibold'
-                  : 'bg-white text-[#52525b] border-[#EBE5DC] hover:border-[#FF6039]/60 hover:text-[#18181b]'
-              }`}
-            >
-              <BrandLogo source={s} className="h-4 w-4 shrink-0" />
-              <span>{s}</span>
+          <IconBadge3D
+            icon={<MessageSquare className="h-5 w-5 text-white" />}
+            color="orange"
+            size="md"
+          />
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="type-page-title text-[#18181b]">
+                PostHog Feedback &amp; Issues
+              </h1>
               <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-sans font-semibold ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600'
+                className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                  liveMarketPayload?.liveFetched
+                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                    : 'bg-[#FAF7F2] text-[#52525b] border-[#E4DDD2]'
                 }`}
               >
-                {count}
+                {liveMarketPayload?.liveFetched ? 'Live • PostHog/posthog' : 'PostHog Snapshot'}
               </span>
-            </button>
-          );
-        })}
+              {liveMarketPayload?.posthogStatus && (
+                <span className="font-mono text-[10px] text-[#52525b]">
+                  Status: {liveMarketPayload.posthogStatus.description}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isSyncingLiveMarket}
+            onClick={() => void syncLiveProductMarket(true)}
+            className="btn-secondary-dark text-xs py-2 px-3 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isSyncingLiveMarket ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>{isSyncingLiveMarket ? 'Syncing...' : 'Sync PostHog'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('user-issues')}
+            className="btn-secondary-dark text-xs py-2 px-3"
+          >
+            <span>Clusters</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddModalOpen(true)}
+            className="btn-primary-orange text-xs py-2 px-3.5"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Log Issue</span>
+          </button>
+        </div>
       </div>
 
-      {/* Search & Sentiment/Platform Filter Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#52525b]" />
+      {/* Compact Search & Native Dropdown Filter Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-[#EBE5DC] bg-white p-3.5">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#52525b]" aria-hidden="true" />
           <input
             type="text"
+            aria-label="Search PostHog feedback"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search reviews, errors, handles (NullPointer, S24, Figma)..."
-            className="w-full rounded-lg border border-[#EBE5DC] bg-white pl-10 pr-4 py-2 text-xs sm:text-sm text-[#18181b] placeholder-[#a1a1aa] focus:border-[#FF6039] focus:outline-none"
+            placeholder="Search PostHog issues, handles, or areas..."
+            className="w-full rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] pl-9 pr-3 py-1.5 text-xs text-[#18181b] placeholder-[#71717a] focus:bg-white focus:border-[#FF6039] focus:outline-none"
           />
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Sentiment Filter */}
-          <div className="flex items-center rounded-lg bg-[#FAF7F2] p-1 border border-[#EBE5DC] text-xs">
-            {['All', 'positive', 'neutral', 'negative'].map((s) => (
-              <button
-                key={s}
-                onClick={() => setSelectedSentiment(s)}
-                className={`rounded-md px-3 py-1 capitalize font-sans transition-all cursor-pointer ${
-                  selectedSentiment === s
-                    ? 'bg-white text-[#18181b] font-bold shadow-2xs border border-[#EBE5DC]'
-                    : 'text-[#52525b] hover:text-[#18181b]'
-                }`}
-              >
-                {s}
-              </button>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select
+            aria-label="Filter by source"
+            value={selectedSource}
+            onChange={(e) => setSelectedSource(e.target.value)}
+            className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+          >
+            {sources.map((s) => (
+              <option key={s} value={s}>
+                Source: {s}
+              </option>
             ))}
-          </div>
+          </select>
 
-          {/* Platform Filter */}
-          <div className="flex items-center rounded-lg bg-[#FAF7F2] p-1 border border-[#EBE5DC] text-xs">
-            {['All', 'Android', 'iOS', 'Web', 'Cross-Platform'].map((p) => (
-              <button
-                key={p}
-                onClick={() => setSelectedPlatform(p)}
-                className={`rounded-md px-3 py-1 font-sans transition-all cursor-pointer ${
-                  selectedPlatform === p
-                    ? 'bg-white text-[#18181b] font-bold shadow-2xs border border-[#EBE5DC]'
-                    : 'text-[#52525b] hover:text-[#18181b]'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
+          <select
+            aria-label="Filter by sentiment"
+            value={selectedSentiment}
+            onChange={(e) => setSelectedSentiment(e.target.value)}
+            className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+          >
+            <option value="All">Sentiment: All</option>
+            <option value="negative">Negative</option>
+            <option value="neutral">Neutral</option>
+            <option value="positive">Positive</option>
+          </select>
+
+          <select
+            aria-label="Filter by platform"
+            value={selectedPlatform}
+            onChange={(e) => setSelectedPlatform(e.target.value)}
+            className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+          >
+            <option value="All">Platform: All</option>
+            <option value="Web">Web</option>
+            <option value="Backend / Cloud">Backend / Cloud</option>
+            <option value="Cross-Platform">Cross-Platform</option>
+            <option value="Android">Android</option>
+            <option value="iOS">iOS</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setShowCharts((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#EBE5DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b] hover:border-[#FF6039] cursor-pointer"
+          >
+            <BarChart3 className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
+            <span>{showCharts ? 'Hide Charts' : 'Analytics'}</span>
+            <ChevronDown className={`h-3 w-3 transition-transform ${showCharts ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      {/* Showing count indicator & Hint */}
-      <div className="flex items-center justify-between text-xs font-sans text-[#52525b]">
-        <div className="flex items-center gap-2">
-          <span>
-            Showing <strong className="text-[#18181b] font-semibold">{filteredFeedback.length}</strong> of{' '}
-            {feedback.length} items
-            {selectedSource !== 'All' && <span> • Filtered by <strong>{selectedSource}</strong></span>}
-            {selectedSentiment !== 'All' && <span> • <strong>{selectedSentiment}</strong></span>}
-          </span>
-          <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-[#C2410C] bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200/80 font-medium">
-            <Sparkles className="h-3 w-3 text-[#FF6039]" />
-            <span>Click any card to inspect full review and impact details</span>
-          </span>
+      {/* Collapsible Analytics Drawer (Reduced Cognitive Load by Default) */}
+      {showCharts && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="col-span-12 lg:col-span-7 rounded-2xl border border-[#EBE5DC] bg-white p-5">
+            <h2 className="type-card-title text-sm font-semibold text-[#18181b] mb-3">
+              Signals by Channel
+            </h2>
+            <div className="h-52 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={channelBarData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
+                  <XAxis dataKey="channel" tick={{ fontSize: 11, fill: '#71717a' }} stroke="#EBE5DC" />
+                  <YAxis tick={{ fontSize: 11, fill: '#71717a' }} stroke="#EBE5DC" />
+                  <Tooltip content={<CustomChartTooltip />} />
+                  <Bar dataKey="reviews" name="Count" fill="#FF6039" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="severity" name="Impact" fill="#18181B" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="col-span-12 lg:col-span-5 rounded-2xl border border-[#EBE5DC] bg-white p-5 flex flex-col justify-between">
+            <h2 className="type-card-title text-sm font-semibold text-[#18181b]">
+              Sentiment Split ({feedback.length})
+            </h2>
+            <div className="my-2 h-36 w-full flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={sentimentDistribution}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={40}
+                    outerRadius={60}
+                    paddingAngle={4}
+                  >
+                    {sentimentDistribution.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip content={<CustomChartTooltip />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="space-y-1 text-xs">
+              {sentimentDistribution.map((item) => (
+                <div key={item.name} className="flex items-center justify-between px-2 py-1 rounded bg-[#FAF7F2]">
+                  <span className="flex items-center gap-2 text-[#18181b]">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                    {item.name}
+                  </span>
+                  <span className="font-semibold text-[#18181b]">{item.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+      )}
+
+      {/* Showing count indicator */}
+      <div className="flex items-center justify-between text-xs font-sans text-[#52525b]">
+        <span>
+          Showing <strong className="text-[#18181b] font-semibold">{filteredFeedback.length}</strong> of {feedback.length} items
+        </span>
         {(selectedSource !== 'All' || selectedSentiment !== 'All' || selectedPlatform !== 'All' || searchQuery) && (
           <button
+            type="button"
             onClick={() => {
               setSelectedSource('All');
               setSelectedSentiment('All');
@@ -782,57 +567,38 @@ export const FeedbackHubView: React.FC = () => {
                     {fb.aiSummary || fb.comment}
                   </p>
 
-                  {fb.aiKeyTakeaway && (
-                    <div className="mt-2.5 bg-white rounded-lg border border-[#FFD6CC]/80 p-2 text-xs font-sans text-[#3f3f46]">
-                      <strong className="text-[#18181b] font-semibold">What happened: </strong>
-                      <span>{fb.aiKeyTakeaway}</span>
-                    </div>
-                  )}
-
-                  {/* Visual Impact Indicator Bar */}
                   <div className="mt-2.5 pt-2 border-t border-[#f4f4f5] flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-1.5 font-sans text-[11px] text-[#52525b]">
-                      <span className="font-semibold text-[#18181b]">Impact:</span>
-                      <span className="font-bold text-[#E54D26]">{fb.impactScore || 75}/100</span>
-                    </div>
-                    <div className="flex-1 max-w-[120px] bg-[#f4f4f5] h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${
-                          (fb.impactScore || 75) > 85
-                            ? 'bg-[#E11D48]'
-                            : 'bg-[#FF6039]'
-                        }`}
-                        style={{ width: `${fb.impactScore || 75}%` }}
-                      />
-                    </div>
-                    <span className="font-sans text-[11px] font-medium text-[#52525b]">
-                      ~{fb.affectedUsersEstimate || 50} users
+                    <span className="font-sans text-[11px] text-[#52525b] tabular-nums">
+                      Impact <strong className="text-[#E54D26]">{fb.impactScore || 75}/100</strong> • ~{fb.affectedUsersEstimate || 50} users
                     </span>
+                    {fb.sourceUrl && (
+                      <a
+                        href={fb.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#C2410C] hover:underline"
+                      >
+                        <span>{fb.externalRef || 'Source'}</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
                 </div>
 
                 {/* Verbatim Teaser */}
-                <div className="mt-2.5 px-1 flex items-start gap-1.5 text-xs text-[#52525b] italic font-sans">
-                  <span className="text-[#52525b] font-serif text-sm leading-none shrink-0 select-none">“</span>
-                  <p className="line-clamp-2 leading-relaxed">
-                    {fb.comment}
-                  </p>
-                </div>
+                <p className="mt-2.5 px-1 text-xs text-[#52525b] line-clamp-2 leading-relaxed">
+                  {fb.comment}
+                </p>
 
-                {/* Domain & Platform Tags */}
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 px-1">
-                  {fb.productArea && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FAF7F2] text-[11px] font-sans text-[#52525b] border border-[#EBE5DC]">
-                      <Layers className="h-3 w-3 text-[#52525b]" />
+                {fb.productArea && (
+                  <div className="mt-2.5 px-1">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF7F2] text-[11px] font-sans text-[#52525b] border border-[#EBE5DC]">
+                      <Layers className="h-3 w-3 text-[#52525b]" aria-hidden="true" />
                       {fb.productArea}
                     </span>
-                  )}
-                  {fb.tags && fb.tags.map((t) => (
-                    <span key={t} className="inline-flex items-center px-2 py-0.5 rounded-md bg-white text-[10px] font-sans text-[#52525b] border border-[#EBE5DC]">
-                      #{t}
-                    </span>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
 
               {/* Card Footer */}
@@ -871,6 +637,36 @@ export const FeedbackHubView: React.FC = () => {
           );
         })}
       </div>
+
+      {/* CSV Import Preview, Provenance & Derived Clusters */}
+      <FeedbackIngestionPanel
+        onPromoteClusterToPRD={(cluster: DerivedFeedbackCluster) => {
+          addPRD({
+            reqCode: `PRD-CLU-${Date.now().toString().slice(-3)}`,
+            title: `Resolve ${cluster.topic} (${cluster.count} feedback records)`,
+            problemStatement: `Derived from ${cluster.count} feedback record(s) between ${cluster.firstSeen} and ${cluster.lastSeen}. Example: "${cluster.records[0]?.text || ''}"`,
+            businessImpact: `Covers ${cluster.count} unique user reports.${
+              cluster.avgRating !== null ? ` Mean rating: ${cluster.avgRating}/5.` : ''
+            }`,
+            userStories: [
+              `As a PostHog user, I want ${cluster.topic.toLowerCase()} friction fixed cleanly across flows.`,
+            ],
+            acceptanceCriteria: [
+              `Address reported issues across ${cluster.records.map((r) => r.id).slice(0, 4).join(', ')}`,
+            ],
+            priority: cluster.count >= 4 ? 'P0' : 'P1',
+            targetRelease: 'Q1 2027',
+            stage: 'Discovery',
+            leadPM: 'tnex0734-ops',
+            leadDesigner: 'Design Systems',
+            leadDev: 'DevAtlas Core',
+            originFeedbackCount: cluster.count,
+          });
+          showToast(`Promoted cluster "${cluster.topic}" to PRDs & Requirements`, 'success');
+          setActiveSection('requirements');
+        }}
+        onToast={showToast}
+      />
 
       {/* Deep-Dive Inspection Modal */}
       {selectedFeedbackForInspection && (

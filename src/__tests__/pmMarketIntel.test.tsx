@@ -74,7 +74,7 @@ describe('PM Intelligence — 18-Row Feedback CSV, Provenance & Competitor Fixtu
     // Competitor fixtures never use .invalid URLs & validator blocks .invalid and reddit
     COMPETITOR_WATCHLIST_SEED.forEach((comp) => {
       comp.events.forEach((ev) => {
-        expect(ev.sourceUrl).toMatch(/^https:\/\/(linear\.app|www\.notion\.com)/);
+        expect(ev.sourceUrl).toMatch(/^https:\/\/github\.com\//);
         expect(ev.sourceUrl).not.toContain('.invalid');
         expect(ev.fixtureOnly).toBe(true);
       });
@@ -82,7 +82,7 @@ describe('PM Intelligence — 18-Row Feedback CSV, Provenance & Competitor Fixtu
 
     expect(validatePublicCompetitorSourceUrl('https://competitor.invalid/news').valid).toBe(false);
     expect(validatePublicCompetitorSourceUrl('https://www.reddit.com/r/saas').valid).toBe(false);
-    expect(validatePublicCompetitorSourceUrl('https://linear.app/changelog').valid).toBe(true);
+    expect(validatePublicCompetitorSourceUrl('https://github.com/growthbook/growthbook/releases').valid).toBe(true);
   });
 
   it('renders PM import preview, persists PM topic correction, and separates confirmed competitor evidence from AI inference', () => {
@@ -117,7 +117,7 @@ describe('PM Intelligence — 18-Row Feedback CSV, Provenance & Competitor Fixtu
       </ProjectProvider>
     );
     expect(screen.getAllByText(/Source-backed demo fixture — not a live fetch/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/Signals \(Preview\)/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/GrowthBook v5\.2\.2/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('region', { name: /Confirmed source fact/i })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /AI inference interpretation/i })).toBeInTheDocument();
   });

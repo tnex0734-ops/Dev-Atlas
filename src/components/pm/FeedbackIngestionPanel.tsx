@@ -136,20 +136,15 @@ export const FeedbackIngestionPanel: React.FC<FeedbackIngestionPanelProps> = ({
       className="rounded-2xl border border-[#EBE5DC] bg-white p-5 space-y-5"
     >
       {/* Header + Action Buttons */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F3EFE8] pb-4">
-        <div className="space-y-1 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2">
-            <FileSpreadsheet className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
-            <h2 className="type-section-title text-[#18181b]">
-              Feedback Ingestion &amp; Provenance Pipeline
-            </h2>
-            <span className="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
-              Synthetic / Authorized Exports Only
-            </span>
-          </div>
-          <p className="text-xs text-[#52525b]">
-            Preview CSV mappings &amp; content-hash deduplication before committing. All cluster counts and average ratings are computed strictly from stored records.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <FileSpreadsheet className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
+          <h2 className="type-card-title text-sm font-semibold text-[#18181b]">
+            CSV Feedback Import &amp; Deduplication
+          </h2>
+          <span className="font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">
+            CSV Exports Only
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +159,7 @@ export const FeedbackIngestionPanel: React.FC<FeedbackIngestionPanelProps> = ({
           <button
             type="button"
             onClick={() => csvFileRef.current?.click()}
-            className="btn-secondary-dark text-xs py-2 px-3"
+            className="btn-secondary-dark text-xs py-1.5 px-3"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Upload CSV</span>
@@ -172,7 +167,7 @@ export const FeedbackIngestionPanel: React.FC<FeedbackIngestionPanelProps> = ({
           <button
             type="button"
             onClick={handleLoadDemoCsv}
-            className="btn-primary-orange text-xs py-2 px-3.5"
+            className="btn-secondary-dark text-xs py-1.5 px-3"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Load 18-Row Demo Feedback CSV</span>
@@ -180,33 +175,38 @@ export const FeedbackIngestionPanel: React.FC<FeedbackIngestionPanelProps> = ({
         </div>
       </div>
 
-      {/* Honest Source Connector Capabilities */}
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
-        {PM_FEEDBACK_CONNECTOR_REGISTRY.map((conn) => (
-          <div
-            key={conn.id}
-            className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] p-2.5 space-y-1"
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="font-semibold text-[#18181b] text-[11px] leading-tight">
-                {conn.name}
-              </span>
-              <span
-                className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
-                  conn.status === 'Available'
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
-                    : conn.status === 'Restricted'
-                    ? 'bg-rose-50 text-rose-900 border border-rose-200'
-                    : 'bg-amber-50 text-amber-900 border border-amber-200'
-                }`}
-              >
-                {conn.status}
-              </span>
+      {/* Collapsible Connector Policy Dropdown */}
+      <details className="text-xs">
+        <summary className="cursor-pointer font-medium text-[#52525b] hover:text-[#18181b] select-none">
+          Supported Export &amp; API Connectors ({PM_FEEDBACK_CONNECTOR_REGISTRY.length})
+        </summary>
+        <div className="mt-2.5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-2">
+          {PM_FEEDBACK_CONNECTOR_REGISTRY.map((conn) => (
+            <div
+              key={conn.id}
+              className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] p-2.5 space-y-1"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-semibold text-[#18181b] text-[11px] leading-tight">
+                  {conn.name}
+                </span>
+                <span
+                  className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                    conn.status === 'Available'
+                      ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                      : conn.status === 'Restricted'
+                      ? 'bg-rose-50 text-rose-900 border border-rose-200'
+                      : 'bg-amber-50 text-amber-900 border border-amber-200'
+                  }`}
+                >
+                  {conn.status}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#52525b] text-pretty">{conn.detail}</p>
             </div>
-            <p className="text-[11px] text-[#52525b] text-pretty">{conn.detail}</p>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </details>
 
       {/* Import Preview (Required before committing!) */}
       {previewBatch && (

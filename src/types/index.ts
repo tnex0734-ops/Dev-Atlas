@@ -92,6 +92,8 @@ export interface FeedbackItem {
   affectedUsersEstimate?: number;
   productArea?: string;
   tags?: string[];
+  sourceUrl?: string;
+  externalRef?: string;
 }
 
 export interface ProblemCluster {
@@ -128,6 +130,8 @@ export interface FeatureRequest {
   status: 'Under Consideration' | 'Planned' | 'In Progress' | 'Shipped';
   originSource: string;
   linkedReqCode?: string;
+  sourceUrl?: string;
+  externalRef?: string;
 }
 
 export interface StrategicInsight {

@@ -205,9 +205,9 @@ const ROLE_SPECIFIC_CONFIGS: Record<
         filter: (e) =>
           Boolean(
             e.title.toLowerCase().includes('contrast') ||
-              e.title.toLowerCase().includes('touch') ||
-              e.title.toLowerCase().includes('safearea') ||
-              e.title.toLowerCase().includes('spacing')
+            e.title.toLowerCase().includes('touch') ||
+            e.title.toLowerCase().includes('safearea') ||
+            e.title.toLowerCase().includes('spacing')
           ),
       },
     ],
@@ -602,36 +602,29 @@ export const ProjectMemoryView: React.FC = () => {
   }, [memoryEvents, selectedRole]);
 
   return (
-    <div className="space-y-6 animate-fade-in pb-12">
+    <div className="space-y-5 animate-fade-in pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e5e7eb] pb-6">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#161616] text-[#FF6039]">
-              <BrainCircuit className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="type-page-title text-[#18181b]">
-                  {roleConfig.roleTitle}
-                </h1>
-                <span className="font-mono text-[10px] text-[#161616] bg-[#f4f4f5] px-2 py-0.5 rounded-[4px] font-bold uppercase border border-[#e5e7eb]">
-                  {selectedRole.toUpperCase()} LENS
-                </span>
-              </div>
-            </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e5e7eb] pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#161616] text-[#FF6039]">
+            <BrainCircuit className="h-4 w-4" aria-hidden="true" />
           </div>
-          <p className="mt-1.5 text-sm text-[#525252] max-w-3xl font-normal leading-relaxed">
-            {roleConfig.roleDescription}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="type-page-title text-[#18181b]">
+              {roleConfig.roleTitle}
+            </h1>
+            <span className="font-mono text-[10px] text-[#161616] bg-[#f4f4f5] px-2 py-0.5 rounded-[4px] font-bold uppercase border border-[#e5e7eb]">
+              {selectedRole.toUpperCase()}
+            </span>
+          </div>
         </div>
 
         <button
           onClick={() => setRecordModalOpen(true)}
-          className="btn-primary-orange self-start sm:self-auto shrink-0"
+          className="btn-primary-orange self-start sm:self-auto shrink-0 text-xs py-1.5 px-3.5"
         >
-          <Plus className="h-4 w-4" />
-          <span>Log Decision Rationale</span>
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Log Rationale</span>
         </button>
       </div>
 
@@ -665,88 +658,64 @@ export const ProjectMemoryView: React.FC = () => {
         })}
       </div>
 
-      {/* Filter Tabs & Search */}
-      <div className="space-y-3 pt-2">
-        {/* Role-Specific Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-[#e5e7eb] text-xs">
-          {roleConfig.tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            // Count matching items for this specific tab
-            const count = (tab.id === 'all'
-              ? roleScopedEvents
-              : roleScopedEvents.filter(tab.filter)
-            ).length;
-
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-t-[6px] whitespace-nowrap transition-all border-b-2 -mb-px touch-target ${
-                  isActive
-                    ? 'border-[#FF6039] text-[#161616] bg-white font-bold'
-                    : 'border-transparent text-[#525252] hover:text-[#161616] font-semibold'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.2 text-[9px] font-mono font-bold ${
-                    isActive
-                      ? 'bg-[#161616] text-white'
-                      : 'bg-[#f4f4f5] text-[#525252] border border-[#e5e7eb]'
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+      {/* Search & Filter Dropdowns (Unified Scope, Lens & State Dropdowns) */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 pt-1">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#525252]" aria-hidden="true" />
+          <input
+            type="text"
+            aria-label="Search memory records"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search rationale, ADR, commit, or owner..."
+            className="w-full rounded-[6px] border border-[#e5e7eb] bg-white pl-9 pr-3 py-2 text-xs text-[#161616] placeholder:text-[#52525b] focus:border-[#FF6039] focus:ring-1 focus:ring-[#FF6039] focus:outline-none"
+          />
         </div>
 
-        {/* Search & Filter Dropdowns */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#525252]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search memory by rationale, entity (e.g. PRD-105, DEV-416), decision, or owner..."
-              className="w-full rounded-[6px] border border-[#e5e7eb] bg-white pl-9 pr-3 py-2 text-xs text-[#161616] placeholder:text-[#52525b] focus:border-[#FF6039] focus:ring-1 focus:ring-[#FF6039] focus:outline-none"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <select
+            aria-label="Filter memory by scope"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value)}
+            className="rounded-[6px] border border-[#e5e7eb] bg-white px-2.5 py-1.5 text-xs text-[#161616] font-semibold focus:border-[#FF6039] focus:outline-none"
+          >
+            {roleConfig.tabs.map((tab) => {
+              const count = (tab.id === 'all' ? roleScopedEvents : roleScopedEvents.filter(tab.filter)).length;
+              return (
+                <option key={tab.id} value={tab.id}>
+                  {tab.label} ({count})
+                </option>
+              );
+            })}
+          </select>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Role Filter Switcher */}
-            <div className="flex items-center gap-1 text-xs">
-              <span className="text-[10px] font-mono text-[#525252] font-bold uppercase">Lens:</span>
-              <select
-                value={selectedRole}
-                onChange={(e) => handleRoleChange(e.target.value as any)}
-                className="rounded-[6px] border border-[#e5e7eb] bg-white px-2.5 py-1.5 text-xs text-[#161616] font-bold focus:border-[#FF6039] focus:ring-1 focus:ring-[#FF6039] focus:outline-none"
-              >
-                <option value="all">🌐 All Disciplines</option>
-                <option value="pm">📊 Product (PM)</option>
-                <option value="designer">🎨 Design & UX</option>
-                <option value="dev">💻 Engineering</option>
-                <option value="qa">🧪 QA & Security</option>
-                <option value="ops">🚀 Operations</option>
-              </select>
-            </div>
+          <select
+            aria-label="Filter memory by discipline"
+            value={selectedRole}
+            onChange={(e) => handleRoleChange(e.target.value as any)}
+            className="rounded-[6px] border border-[#e5e7eb] bg-white px-2.5 py-1.5 text-xs text-[#161616] font-semibold focus:border-[#FF6039] focus:outline-none"
+          >
+            <option value="all">All Disciplines</option>
+            <option value="pm">Product (PM)</option>
+            <option value="designer">Design &amp; UX</option>
+            <option value="dev">Engineering</option>
+            <option value="qa">QA &amp; Security</option>
+            <option value="ops">Operations</option>
+          </select>
 
-            {/* State Filter */}
-            <select
-              value={selectedState}
-              onChange={(e) => setSelectedState(e.target.value as any)}
-              className="rounded-[6px] border border-[#e5e7eb] bg-white px-2.5 py-1.5 text-xs text-[#161616] font-bold focus:border-[#FF6039] focus:ring-1 focus:ring-[#FF6039] focus:outline-none"
-            >
-              <option value="all">All States</option>
-              <option value="active">Active</option>
-              <option value="validated">Validated</option>
-              <option value="superseded">Superseded</option>
-              <option value="proposed">Proposed</option>
-              <option value="rolled-back">Rolled Back</option>
-            </select>
-          </div>
+          <select
+            aria-label="Filter memory by state"
+            value={selectedState}
+            onChange={(e) => setSelectedState(e.target.value as any)}
+            className="rounded-[6px] border border-[#e5e7eb] bg-white px-2.5 py-1.5 text-xs text-[#161616] font-semibold focus:border-[#FF6039] focus:outline-none"
+          >
+            <option value="all">All States</option>
+            <option value="active">Active</option>
+            <option value="validated">Validated</option>
+            <option value="superseded">Superseded</option>
+            <option value="proposed">Proposed</option>
+            <option value="rolled-back">Rolled Back</option>
+          </select>
         </div>
       </div>
 
@@ -788,11 +757,10 @@ export const ProjectMemoryView: React.FC = () => {
           filteredEvents.map((event) => (
             <div
               key={event.id}
-              className={`rounded-[12px] border bg-white p-5 sm:p-6 shadow-2xs space-y-4 transition-all hover:border-[#161616] ${
-                event.state === 'superseded'
-                  ? 'border-purple-300 bg-purple-50/20'
-                  : 'border-[#e5e7eb]'
-              }`}
+              className={`rounded-[12px] border bg-white p-5 sm:p-6 shadow-2xs space-y-4 transition-all hover:border-[#161616] ${event.state === 'superseded'
+                ? 'border-purple-300 bg-purple-50/20'
+                : 'border-[#e5e7eb]'
+                }`}
             >
               {/* Card Header */}
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 border-b border-[#f4f4f5] pb-3.5">
@@ -932,12 +900,12 @@ export const ProjectMemoryView: React.FC = () => {
           selectedRole === 'pm'
             ? 'prd'
             : selectedRole === 'designer'
-            ? 'design-token'
-            : selectedRole === 'dev'
-            ? 'decision'
-            : selectedRole === 'qa'
-            ? 'bug'
-            : 'release'
+              ? 'design-token'
+              : selectedRole === 'dev'
+                ? 'decision'
+                : selectedRole === 'qa'
+                  ? 'bug'
+                  : 'release'
         }
       />
     </div>

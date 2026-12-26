@@ -1,38 +1,52 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Flame,
   ThumbsUp,
-  Plus,
   ArrowRight,
-  Sparkles,
-  CheckCircle2,
+  ExternalLink,
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
 import { StatusBadge } from '../common/StatusBadge';
 
 export const FeatureRequestsView: React.FC = () => {
   const { featureRequests, upvoteFeatureRequest, setActiveSection } = useProject();
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const categories = ['All', ...Array.from(new Set(featureRequests.map((r) => r.category)))];
+  const visibleRequests = featureRequests.filter(
+    (r) => categoryFilter === 'All' || r.category === categoryFilter
+  );
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Flame className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Feature Requests Leaderboard
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Community-upvoted capabilities and creator wishlist items ranked by user demand and target release quarters.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <Flame className="h-5 w-5 text-[#171717]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Feature Requests
+          </h1>
+          <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-[#FAF7F2] border border-[#E4DDD2] text-[#52525b]">
+            PostHog/posthog ({visibleRequests.length})
+          </span>
         </div>
+
+        <select
+          aria-label="Filter feature requests by category"
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b]"
+        >
+          {categories.map((cat) => (
+            <option key={cat} value={cat}>
+              Area: {cat}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Leaderboard list */}
       <div className="space-y-4">
-        {featureRequests.map((req, idx) => {
+        {visibleRequests.map((req, idx) => {
           const statusVariants = {
             'Under Consideration': 'neutral',
             Planned: 'amber',
@@ -67,9 +81,20 @@ export const FeatureRequestsView: React.FC = () => {
                     {req.description}
                   </p>
 
-                  <span className="text-[11px] font-mono text-[#52525b] block pt-1">
-                    Origin: {req.originSource}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono text-[#52525b]">
+                    <span>Origin: {req.originSource}</span>
+                    {req.sourceUrl && (
+                      <a
+                        href={req.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[#C2410C] hover:underline"
+                      >
+                        <span>GitHub</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
 
