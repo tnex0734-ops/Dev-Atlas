@@ -44,8 +44,9 @@ function isOriginAllowed(req: IncomingMessage): boolean {
   if (!origin || typeof origin !== 'string') return true;
   const configuredAllowed = process.env.ALLOWED_APP_ORIGIN?.trim();
   if (configuredAllowed && origin === configuredAllowed) return true;
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  if (!host || typeof host !== 'string') return false;
+  const rawHost = req.headers['x-forwarded-host'] || req.headers.host;
+  const host = Array.isArray(rawHost) ? rawHost[0] : String(rawHost || '').split(',')[0].trim();
+  if (!host) return false;
   try {
     return new URL(origin).host.toLowerCase() === host.toLowerCase();
   } catch {
@@ -77,14 +78,14 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return parsed as Record<string, unknown>;
 }
 
-async function refreshTokenIfConfigured(): Promise<string | undefined> {
+async function refreshTokenIfConfigured(): Promise<{ token?: string; error?: string }> {
   const clientId = process.env.GMAIL_CLIENT_ID?.trim();
   const clientSecret = process.env.GMAIL_CLIENT_SECRET?.trim();
   const refreshToken = process.env.GMAIL_REFRESH_TOKEN?.trim();
-  if (!clientId || !clientSecret || !refreshToken) return undefined;
+  if (!clientId || !clientSecret || !refreshToken) return {};
 
   if (cachedToken && cachedToken.expiresAtMs > Date.now() + 60_000) {
-    return cachedToken.token;
+    return { token: cachedToken.token };
   }
   const body = new URLSearchParams({
     client_id: clientId,
@@ -97,14 +98,19 @@ async function refreshTokenIfConfigured(): Promise<string | undefined> {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
   });
-  if (!resp.ok) return undefined;
+  if (!resp.ok) {
+    const errJson = (await resp.json().catch(() => ({}))) as { error?: string; error_description?: string };
+    return {
+      error: `Gmail OAuth refresh failed (${errJson.error || resp.status}): ${errJson.error_description || 'Re-authorize GMAIL_REFRESH_TOKEN'}.`,
+    };
+  }
   const json = (await resp.json()) as { access_token?: string; expires_in?: number };
-  if (!json.access_token) return undefined;
+  if (!json.access_token) return { error: 'Google OAuth returned no access_token.' };
   cachedToken = {
     token: json.access_token,
     expiresAtMs: Date.now() + Math.max(300, Number(json.expires_in || 3600)) * 1000,
   };
-  return json.access_token;
+  return { token: json.access_token };
 }
 
 async function sendMessage(options: {
@@ -133,17 +139,21 @@ async function sendMessage(options: {
       body: JSON.stringify({ raw }),
     });
 
-  let token = (await refreshTokenIfConfigured()) || process.env.GMAIL_OAUTH_ACCESS_TOKEN?.trim();
+  const refreshResult = await refreshTokenIfConfigured();
+  let token = refreshResult.token || process.env.GMAIL_OAUTH_ACCESS_TOKEN?.trim();
   if (!token) {
-    return { ok: false, error: 'Gmail OAuth credentials are not configured.' };
+    return {
+      ok: false,
+      error: refreshResult.error || 'Gmail OAuth credentials are not configured.',
+    };
   }
 
   let resp = await attempt(token);
   if (resp.status === 401) {
     cachedToken = null;
-    const refreshed = await refreshTokenIfConfigured();
-    if (refreshed) {
-      resp = await attempt(refreshed);
+    const retryRefresh = await refreshTokenIfConfigured();
+    if (retryRefresh.token) {
+      resp = await attempt(retryRefresh.token);
     }
   }
 

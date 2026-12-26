@@ -41,3 +41,6 @@ venv/
 
 # Local reference archive kits
 Devatless_*.zip
+
+# Local Vercel CLI link state
+.vercel

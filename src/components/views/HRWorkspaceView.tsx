@@ -1451,8 +1451,22 @@ export const HRWorkspaceView: React.FC = () => {
           </div>
 
           {emailApiStatus && !emailApiStatus.configured && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] text-amber-950">
-              <strong>Direct server-side send status:</strong> {emailApiStatus.reason}
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] text-amber-950 space-y-1">
+              <div>
+                <strong>Direct server-side send status:</strong> {emailApiStatus.reason}
+              </div>
+              {emailApiStatus.requiresAuthKey ? (
+                <div className="text-amber-900">
+                  To enable the button on Vercel: open <strong>Vercel Project → Settings → Environment Variables</strong>, add{' '}
+                  <code className="font-mono">HR_EMAIL_API_KEY</code>, <code className="font-mono">GMAIL_CLIENT_ID</code>,{' '}
+                  <code className="font-mono">GMAIL_CLIENT_SECRET</code>, <code className="font-mono">GMAIL_REFRESH_TOKEN</code> (or fresh{' '}
+                  <code className="font-mono">GMAIL_OAUTH_ACCESS_TOKEN</code>), and <code className="font-mono">GMAIL_SENDER_ADDRESS</code>, then redeploy.
+                </div>
+              ) : (
+                <div className="text-amber-900">
+                  In local dev, update <code className="font-mono">.env.local</code> and click <strong>Re-check status</strong> above.
+                </div>
+              )}
             </div>
           )}
 

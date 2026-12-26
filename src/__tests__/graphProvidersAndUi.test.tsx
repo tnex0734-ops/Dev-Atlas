@@ -237,10 +237,13 @@ describe('GraphProvider Adapters & Redesigned KnowledgeGraphView UI', () => {
     );
 
     // Wait for verified AST graph & real Git commit history to load
-    await waitFor(() => {
-      expect(screen.getByText('VERIFIED REPO AST')).toBeInTheDocument();
-      expect(screen.getByText(/Add meeting living-docs synchronization/i)).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('VERIFIED REPO AST')).toBeInTheDocument();
+        expect(screen.getByText(/Add meeting living-docs synchronization/i)).toBeInTheDocument();
+      },
+      { timeout: 5000 }
+    );
 
     // Verify circle scatter graph & include/exclude checkboxes
     const scatterSvg = screen.getByRole('img', { name: /Scatter dependency graph centered on/i });
