@@ -5,11 +5,13 @@ import {
   FileCode2,
   GitBranch,
   GitCommit,
+  Info,
   RefreshCw,
   Search,
   Settings2,
   ShieldCheck,
   Upload,
+  X,
 } from 'lucide-react';
 import { GraphProviderId, GraphProviderStatus } from '../../types/graphTypes';
 
@@ -37,7 +39,7 @@ const TRUTH_BADGE_MAP: Record<
     className: 'border-emerald-700/25 bg-emerald-50 text-emerald-900',
   },
   partial: {
-    label: 'IMPORTED SNAPSHOT',
+    label: 'REPO AST SNAPSHOT',
     className: 'border-amber-700/25 bg-amber-50 text-amber-900',
   },
   demo: {
@@ -66,6 +68,7 @@ export const GraphTopToolbar: React.FC<GraphTopToolbarProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [dismissedSnapshotNote, setDismissedSnapshotNote] = useState(false);
   const truthBadge = TRUTH_BADGE_MAP[status.truthStatus];
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -156,7 +159,17 @@ export const GraphTopToolbar: React.FC<GraphTopToolbarProps> = ({
             <button
               type="button"
               onClick={onReindex}
-              disabled={isIndexing || selectedProvider === 'graph-artifact' || selectedProvider === 'graphify-mcp'}
+              disabled={
+                isIndexing ||
+                selectedProvider === 'graph-artifact' ||
+                selectedProvider === 'graphify-mcp' ||
+                status.truthStatus === 'partial'
+              }
+              title={
+                status.truthStatus === 'partial'
+                  ? 'Viewing build-time or imported snapshot. Run locally (npm run dev) for live file scans.'
+                  : 'Re-index workspace source files'
+              }
               className="btn-primary-orange text-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <FileCode2 className="h-3.5 w-3.5 text-[#161616]" aria-hidden="true" />
@@ -272,7 +285,7 @@ export const GraphTopToolbar: React.FC<GraphTopToolbarProps> = ({
         )}
       </header>
 
-      {(status.isStale || status.truthStatus !== 'verified') && (
+      {(status.isStale || status.truthStatus === 'unavailable' || status.truthStatus === 'demo') && (
         <div
           role="status"
           className={`rounded-xl border px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
@@ -288,7 +301,7 @@ export const GraphTopToolbar: React.FC<GraphTopToolbarProps> = ({
               {status.staleReasons[0] || status.details}
             </span>
           </div>
-          {selectedProvider === 'graphify-local' && status.available && (
+          {selectedProvider === 'graphify-local' && status.available && status.truthStatus === 'verified' && (
             <button
               type="button"
               onClick={onReindex}
@@ -298,6 +311,29 @@ export const GraphTopToolbar: React.FC<GraphTopToolbarProps> = ({
               Rescan now
             </button>
           )}
+        </div>
+      )}
+
+      {!status.isStale && status.truthStatus === 'partial' && !dismissedSnapshotNote && (
+        <div
+          role="status"
+          className="rounded-xl border border-surface-border bg-[#FAF7F2] px-4 py-2 text-xs text-ink-secondary flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Info className="h-3.5 w-3.5 text-[#C2410C] shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              <strong className="text-ink-primary mr-1">Full Codebase Snapshot:</strong>
+              {status.staleReasons[0] || status.details}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDismissedSnapshotNote(true)}
+            aria-label="Dismiss snapshot notice"
+            className="rounded p-1 text-ink-muted hover:text-ink-primary hover:bg-white cursor-pointer shrink-0"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
     </div>

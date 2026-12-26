@@ -1,6 +1,6 @@
 // Vercel Serverless Function: GET /api/graphify/status
-// Truthfully reports that local AST parsing, Git history, and Vitest test execution require
-// running locally (`npm run dev`), avoiding broken 404 HTML responses in deployed environments.
+// Reports live bridge availability (false in serverless) plus build-time AST snapshot
+// metadata derived from Vercel deployment environment variables.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
@@ -18,24 +18,33 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
     return;
   }
 
+  const owner = (process.env.VERCEL_GIT_REPO_OWNER || '').trim();
+  const slug = (process.env.VERCEL_GIT_REPO_SLUG || '').trim();
+  const repoName = owner && slug ? `${owner}/${slug}` : 'DevAtlas';
+  const branch = (process.env.VERCEL_GIT_COMMIT_REF || 'main').trim();
+  const headSha = (process.env.VERCEL_GIT_COMMIT_SHA || 'deployed').trim();
+  const shortSha = headSha === 'deployed' ? 'deployed' : headSha.slice(0, 7);
+
   sendJson(res, 200, {
     bridgeAvailable: false,
-    repoName: 'DevAtlas',
-    branch: 'deployed',
-    headSha: 'unavailable',
-    shortSha: 'vercel',
+    snapshotAvailable: true,
+    snapshotUrl: '/codegraph-snapshot.json',
+    repoName,
+    branch,
+    headSha,
+    shortSha,
     workingTreeDirty: false,
     tsAstAvailable: false,
     gitAvailable: false,
     graphifyCliAvailable: false,
     graphifyJsonExists: false,
     mcpAvailable: false,
-    isStale: true,
+    isStale: false,
     staleReasons: [
-      'Deployed static/serverless mode: live TypeScript AST scanning, Git history, and Vitest test runs are available locally via "npm run dev". Use "Import JSON" or "Demo Sample" here.',
+      'Deployed build-time AST snapshot active. Run "npm run dev" locally for live Git history, file edits, and Vitest test execution.',
     ],
     cliDetails:
-      'Running on Vercel deployment: upload a graph.json artifact or switch to Demo Sample to explore the graph interactively.',
+      'Viewing pre-indexed repository TypeScript AST snapshot built for this deployment. Git history and Vitest runs stay local-only.',
     mcpReason: 'Graphify MCP server is only accessible in local workspace environments.',
   });
 }

@@ -1,10 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react-swc';
 import { localDevApiPlugin } from './server/localDevApiPlugin';
+import { codegraphBuildSnapshotPlugin } from './server/codegraphBuildPlugin';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), localDevApiPlugin()],
+  plugins: [react(), localDevApiPlugin(), codegraphBuildSnapshotPlugin()],
   build: {
     target: 'esnext',
     cssCodeSplit: true,

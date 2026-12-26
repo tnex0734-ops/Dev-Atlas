@@ -41,6 +41,8 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 interface RawLocalStatusResponse {
   bridgeAvailable: boolean;
+  snapshotAvailable?: boolean;
+  snapshotUrl?: string;
   repoName: string;
   branch: string;
   headSha: string;
@@ -467,6 +469,90 @@ export const localGraphProvider = new GraphifyLocalProvider();
 export const mcpGraphProvider = new GraphifyMCPProvider();
 export const artifactGraphProvider = new GraphArtifactProvider();
 export const demoGraphProvider = new DemoGraphProvider();
+
+/**
+ * Loads the build-time static TypeScript AST CodeGraph snapshot generated into dist/
+ * when running in a deployed static/serverless environment where the local Vite AST
+ * bridge is unavailable. Returns null cleanly if no JSON snapshot exists.
+ */
+export async function tryLoadDeployedSnapshotGraph(
+  projectId: string,
+  hintStatus?: Partial<GraphProviderStatus>,
+  snapshotUrl = '/codegraph-snapshot.json'
+): Promise<{ graph: CodeGraph; status: GraphProviderStatus } | null> {
+  try {
+    const res = await fetch(snapshotUrl, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct && !ct.includes('json') && !ct.includes('text/plain')) {
+      return null;
+    }
+    const rawJson = (await res.json()) as unknown;
+    if (
+      !rawJson ||
+      typeof rawJson !== 'object' ||
+      !('nodes' in rawJson) ||
+      !('edges' in rawJson) ||
+      !Array.isArray((rawJson as CodeGraph).nodes) ||
+      (rawJson as CodeGraph).nodes.length === 0 ||
+      !Array.isArray((rawJson as CodeGraph).edges)
+    ) {
+      return null;
+    }
+
+    const loaded = artifactGraphProvider.setArtifactFromJson(
+      rawJson,
+      projectId,
+      'Deployed Build AST Snapshot'
+    );
+    const commitSha =
+      loaded.metadata.builtAtCommit ||
+      (hintStatus?.commitSha && hintStatus.commitSha !== 'unavailable'
+        ? hintStatus.commitSha
+        : 'deployed');
+    const shortSha =
+      hintStatus?.shortSha && hintStatus.shortSha !== 'unavailable'
+        ? hintStatus.shortSha
+        : commitSha.slice(0, 7);
+    const repoName =
+      loaded.metadata.repoName ||
+      (hintStatus?.repoName && hintStatus.repoName !== 'Unavailable (static preview)'
+        ? hintStatus.repoName
+        : 'DevAtlas');
+    const branch =
+      loaded.metadata.branch ||
+      (hintStatus?.branch && hintStatus.branch !== 'unavailable'
+        ? hintStatus.branch
+        : 'main');
+
+    return {
+      graph: loaded,
+      status: {
+        id: 'graph-artifact',
+        name: 'Deployed Build AST Snapshot',
+        available: true,
+        truthStatus: 'partial',
+        engineLabel: `Build-time TypeScript AST (${loaded.nodes.length} nodes · ${loaded.edges.length} links)`,
+        repoName,
+        branch,
+        commitSha,
+        shortSha,
+        workingTreeDirty: false,
+        indexedAt: loaded.metadata.indexedAt || null,
+        builtAtCommit: commitSha,
+        isStale: false,
+        staleReasons: [
+          `Showing full repository TypeScript AST snapshot (${loaded.nodes.length} nodes, ${loaded.edges.length} links). Run "npm run dev" locally for live Git history and Vitest runs.`,
+        ],
+        graphifyCliAvailable: false,
+        mcpAvailable: false,
+        details: `Static codebase AST snapshot built for commit ${shortSha}. All files, functions, tests, and dependency edges are interactive; Git diffs and test execution stay local-only.`,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function getGraphProvider(id: GraphProviderId): GraphProvider {
   if (id === 'graphify-local') return localGraphProvider;

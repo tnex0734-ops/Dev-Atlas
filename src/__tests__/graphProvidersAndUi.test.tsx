@@ -252,6 +252,15 @@ describe('GraphProvider Adapters & Redesigned KnowledgeGraphView UI', () => {
     const testsCheckbox = includeGroup.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(testsCheckbox).toBeInTheDocument();
 
+    // Verify Change Impact navigation directly below and test Whole Graph / Full screen toggle
+    expect(screen.getByRole('button', { name: /Whole graph/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Direct links/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Expand graph full screen/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Expand graph full screen/i }));
+    expect(screen.getByRole('button', { name: /Exit full screen/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Exit full screen/i }));
+
     // Verify Node Intelligence Inspector sections & copy action
     expect(screen.getByText(/Previous Changes \(Git History\)/i)).toBeInTheDocument();
     expect(screen.getByText(/How This Functionality Works/i)).toBeInTheDocument();
@@ -292,5 +301,68 @@ describe('GraphProvider Adapters & Redesigned KnowledgeGraphView UI', () => {
       expect(screen.getByText(/Verification Passed/i)).toBeInTheDocument();
       expect(screen.getByText(/1 file\(s\) passed, 0 failed · 4 test\(s\) passed/i)).toBeInTheDocument();
     });
+  });
+
+  it('auto-loads deployed /codegraph-snapshot.json cleanly without OFFLINE banner when local Vite bridge is inactive', async () => {
+    const deployedGraph = buildMockLocalGraph();
+    deployedGraph.metadata.extractionMode = 'imported-json';
+    deployedGraph.metadata.builtAtCommit = 'abc1234567';
+    deployedGraph.metadata.warnings = [
+      'Static build-time AST snapshot active.',
+    ];
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/graphify/status')) {
+        return new Response(
+          JSON.stringify({
+            bridgeAvailable: false,
+            snapshotAvailable: true,
+            snapshotUrl: '/codegraph-snapshot.json',
+            repoName: 'tnex0734-ops/DevAtlas-Beat',
+            branch: 'main',
+            headSha: 'abc1234567',
+            shortSha: 'abc1234',
+            workingTreeDirty: false,
+            isStale: false,
+            staleReasons: [],
+            graphifyCliAvailable: false,
+            graphifyJsonExists: false,
+            cliDetails: 'Build-time snapshot mode.',
+            mcpAvailable: false,
+            mcpReason: 'Offline in serverless mode.',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.startsWith('/codegraph-snapshot.json')) {
+        return new Response(JSON.stringify(deployedGraph), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ProjectProvider>
+        <AIProvider>
+          <KnowledgeGraphView />
+        </AIProvider>
+      </ProjectProvider>
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('REPO AST SNAPSHOT')).toBeInTheDocument();
+        expect(screen.getByText(/Full Codebase Snapshot:/i)).toBeInTheDocument();
+      },
+      { timeout: 5000 }
+    );
+
+    expect(screen.queryByText(/OFFLINE \/ UNAVAILABLE/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Local Vite dev bridge is unavailable/i)).not.toBeInTheDocument();
   });
 });

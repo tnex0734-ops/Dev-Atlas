@@ -77,6 +77,8 @@ export interface CodeGraphMetadata {
   sourceEngine: 'graphify' | 'devatlas-local-ast';
   engineVersion?: string;
   extractionMode: 'code-only-local' | 'imported-json';
+  repoName?: string;
+  branch?: string;
   builtAtCommit?: string;
   indexedAt: string;
   excludedPatterns: string[];

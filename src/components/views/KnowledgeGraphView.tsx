@@ -13,6 +13,7 @@ import {
   demoGraphProvider,
   getGraphProvider,
   localGraphProvider,
+  tryLoadDeployedSnapshotGraph,
 } from '../../services/graph/graphProvider';
 import {
   buildArchitectureRulesFromDecisions,
@@ -210,11 +211,19 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
         }
       }
 
-      if (providerId === 'graph-artifact' && artifactGraphProvider.hasArtifact()) {
-        const g = await artifactGraphProvider.getGraph(projectId);
-        setRawGraph(g);
-        setProviderStatus(await artifactGraphProvider.getStatus());
-        return;
+      if (providerId === 'graph-artifact') {
+        if (artifactGraphProvider.hasArtifact()) {
+          const g = await artifactGraphProvider.getGraph(projectId);
+          setRawGraph(g);
+          setProviderStatus(await artifactGraphProvider.getStatus());
+          return;
+        }
+        const deployed = await tryLoadDeployedSnapshotGraph(projectId, status);
+        if (deployed) {
+          setRawGraph(deployed.graph);
+          setProviderStatus(deployed.status);
+          return;
+        }
       }
 
       if (providerId === 'demo-fixture') {
@@ -224,7 +233,17 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
         return;
       }
 
-      // Honest fallback when local bridge / MCP is unavailable
+      // On deployed static/serverless hosts where local Vite bridge is off, load the build-time codebase snapshot
+      if (providerId === 'graphify-local') {
+        const deployed = await tryLoadDeployedSnapshotGraph(projectId, status);
+        if (deployed) {
+          setRawGraph(deployed.graph);
+          setProviderStatus(deployed.status);
+          return;
+        }
+      }
+
+      // Honest fallback when neither local bridge nor deployed snapshot is reachable
       const fallbackDemoStatus = await demoGraphProvider.getStatus();
       if (providerId === 'graphify-local') {
         setProviderStatus({
@@ -252,6 +271,14 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
       setNodeHistory(null);
       return;
     }
+    if (providerStatus.id === 'graph-artifact' || providerStatus.truthStatus === 'partial') {
+      void artifactGraphProvider.getNodeHistory(selectedNode).then((hist) => {
+        if (active) setNodeHistory(hist);
+      });
+      return () => {
+        active = false;
+      };
+    }
     const provider = getGraphProvider(selectedProviderId);
     setHistoryLoading(true);
     void provider
@@ -276,7 +303,7 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
     return () => {
       active = false;
     };
-  }, [selectedNode, selectedProviderId]);
+  }, [selectedNode, selectedProviderId, providerStatus.id, providerStatus.truthStatus]);
 
   const handleSelectProvider = (id: GraphProviderId) => {
     setSelectedProviderId(id);
