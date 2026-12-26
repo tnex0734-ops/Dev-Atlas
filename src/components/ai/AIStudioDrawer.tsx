@@ -1,7 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { X, Clock, Settings, Send, Plus, Loader2, AlertCircle, BrainCircuit } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { X, Clock, Settings, Send, Plus, Loader2, AlertCircle, BrainCircuit, Terminal, ShieldCheck } from 'lucide-react';
 import { useAI } from '../../context/AIContext';
+import { useProject } from '../../context/ProjectContext';
 import { getRoleAIConfig } from '../../data/roleAIConfigs';
+import { getRouteEntry } from '../../services/routeRegistry';
 import { AIMessageBubble } from './AIMessageBubble';
 import { AIPromptLibrary } from './AIPromptLibrary';
 import { AIHistoryPanel } from './AIHistoryPanel';
@@ -23,9 +25,46 @@ export const AIStudioDrawer: React.FC = () => {
     clearError,
   } = useAI();
 
+  const { activeSection, activeRole, activeWorkspace, setActiveSection } = useProject();
   const [inputValue, setInputValue] = useState('');
+  const [includeTranscripts, setIncludeTranscripts] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const activeRoute = getRouteEntry(activeSection);
+  const contextualQuickActions = useMemo(() => {
+    switch (activeSection) {
+      case 'knowledge-graph':
+        return [
+          'Explain how ProjectContext connects to meetings and tasks',
+          'What might be affected by changing MeetingDetailView?',
+          'Which ADR explains our persistence architecture?',
+        ];
+      case 'meetings':
+      case 'memory':
+        return [
+          'Summarize the latest meeting decisions and separate proposals from confirmed items',
+          'Who owns each pending action item across our recent meetings?',
+          'What unresolved questions remain open?',
+        ];
+      case 'engineering-intel':
+      case 'security':
+      case 'incidents':
+      case 'qa-status':
+      case 'bugs':
+        return [
+          'Summarize open security findings and failing QA tests',
+          'Which open failures lack verified root causes or retest evidence?',
+          'Suggest prevention checks for recent incidents',
+        ];
+      default:
+        return [
+          'What needs attention right now in this workspace?',
+          'Trace our key architectural decisions and why they exist',
+          'Summarize recent meeting decisions and pending owners',
+        ];
+    }
+  }, [activeSection]);
 
   const roleConfig = getRoleAIConfig(state.activeRole);
   const conversations = getConversationsForRole(state.activeRole);
@@ -106,10 +145,12 @@ export const AIStudioDrawer: React.FC = () => {
               </span>
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#161616] tracking-tight">
-                {roleConfig.studioName}
+              <h2 className="type-card-title text-base font-semibold text-[#161616]">
+                Ask DevAtlas — {roleConfig.label}
               </h2>
-              <p className="text-xs text-[#525252]">{roleConfig.description}</p>
+              <p className="text-xs text-[#52525b]">
+                {activeWorkspace.code} • Context: {activeRoute?.label || activeSection} ({activeRole} lens)
+              </p>
             </div>
           </div>
 
@@ -202,6 +243,50 @@ export const AIStudioDrawer: React.FC = () => {
           ) : (
             /* Empty state: Prompt library */
             <div className="p-5">
+              {/* Contextual Quick Actions for the Active Page */}
+              <div className="mb-5 rounded-xl border border-[#EBE5DC] bg-[#FAF7F2] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[#18181b]">
+                    Contextual Actions ({activeRoute?.label || activeSection})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSection('prompts');
+                      closeStudio();
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C2410C] hover:underline cursor-pointer"
+                  >
+                    <Terminal className="h-3 w-3" />
+                    Prompt Compiler
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  {contextualQuickActions.map((qa, i) => (
+                    <button
+                      key={`ctx-qa-${i}`}
+                      type="button"
+                      onClick={() => handlePromptSelect(qa)}
+                      className="rounded-lg border border-[#EBE5DC] bg-white px-3 py-2 text-xs text-[#18181b] text-left hover:border-[#FF6039] transition-colors cursor-pointer"
+                    >
+                      {qa}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="flex items-center gap-2 pt-1.5 border-t border-[#EBE5DC] text-[11px] text-[#52525b] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeTranscripts}
+                    onChange={(e) => setIncludeTranscripts(e.target.checked)}
+                    className="accent-[#FF6039]"
+                  />
+                  <ShieldCheck className="h-3 w-3 text-[#52525b]" />
+                  <span>Include workspace decisions &amp; meeting context in Ask scope</span>
+                </label>
+              </div>
+
               {/* Starter questions */}
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-3">
@@ -261,7 +346,7 @@ export const AIStudioDrawer: React.FC = () => {
                 </span>
                 <button
                   onClick={toggleSettings}
-                  className="text-[11px] font-bold text-[#FF6039] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   Cloud LLM Settings
                 </button>
@@ -295,7 +380,7 @@ export const AIStudioDrawer: React.FC = () => {
                 className={`flex h-11 w-11 items-center justify-center rounded-xl transition-all ${
                   inputValue.trim() && !state.isLoading
                     ? 'bg-[#FF6039] text-[#161616] hover:bg-[#E54D26] active:scale-[0.95] shadow-sm font-bold'
-                    : 'bg-[#f5f5f5] text-[#a1a1aa] cursor-not-allowed'
+                    : 'bg-[#f5f5f5] text-[#52525b] cursor-not-allowed'
                 }`}
                 title="Send message"
               >

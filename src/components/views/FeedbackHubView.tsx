@@ -38,6 +38,8 @@ import {
   PolarRadiusAxis,
 } from 'recharts';
 import { useProject } from '../../context/ProjectContext';
+import { FeedbackIngestionPanel } from '../pm/FeedbackIngestionPanel';
+import { DerivedFeedbackCluster } from '../../types/expansionTypes';
 import { StatusBadge } from '../common/StatusBadge';
 import { Modal } from '../common/Modal';
 import { IconBadge3D } from '../common/IconBadge3D';
@@ -283,10 +285,10 @@ export const FeedbackHubView: React.FC = () => {
               size="md"
             />
             <div>
-              <h1 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[#18181b]">
+              <h1 className="type-page-title text-[#18181b]">
                 Customer Reviews & Feedback
               </h1>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#71717a] font-sans">
+              <p className="mt-0.5 text-xs sm:text-sm text-[#52525b] font-sans">
                 Real-time reviews and discussions across Google Play, Reddit, App Store, and GitHub.
               </p>
             </div>
@@ -310,6 +312,36 @@ export const FeedbackHubView: React.FC = () => {
         </div>
       </div>
 
+      {/* CSV Import Preview, Provenance & Derived Clusters */}
+      <FeedbackIngestionPanel
+        onPromoteClusterToPRD={(cluster: DerivedFeedbackCluster) => {
+          addPRD({
+            reqCode: `PRD-CLU-${Date.now().toString().slice(-3)}`,
+            title: `Resolve ${cluster.topic} (${cluster.count} feedback records)`,
+            problemStatement: `Derived from ${cluster.count} feedback record(s) between ${cluster.firstSeen} and ${cluster.lastSeen}. Example: "${cluster.records[0]?.text || ''}"`,
+            businessImpact: `Covers ${cluster.count} unique user reports.${
+              cluster.avgRating !== null ? ` Mean rating: ${cluster.avgRating}/5.` : ''
+            }`,
+            userStories: [
+              `As a DevAtlas user, I want ${cluster.topic.toLowerCase()} friction fixed cleanly across role and list transitions.`,
+            ],
+            acceptanceCriteria: [
+              `Address reported issues across ${cluster.records.map((r) => r.id).slice(0, 4).join(', ')}`,
+            ],
+            priority: cluster.count >= 4 ? 'P0' : 'P1',
+            targetRelease: 'Q1 2027',
+            stage: 'Discovery',
+            leadPM: 'Sarah Chen',
+            leadDesigner: 'Elena Rostova',
+            leadDev: 'Alex Rivera',
+            originFeedbackCount: cluster.count,
+          });
+          showToast(`Promoted cluster "${cluster.topic}" to PRDs & Requirements`, 'success');
+          setActiveSection('requirements');
+        }}
+        onToast={showToast}
+      />
+
       {/* Top Channel KPI Cards (No graphs, clean metrics & strong hover states) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Google Play */}
@@ -328,7 +360,7 @@ export const FeedbackHubView: React.FC = () => {
               </div>
               <div>
                 <span className="font-sans text-xs font-bold text-[#18181b] block">Google Play</span>
-                <span className="text-[11px] text-[#71717a] font-sans">Android Vitals</span>
+                <span className="text-[11px] text-[#52525b] font-sans">Android Vitals</span>
               </div>
             </div>
             <span className="font-sans text-xs font-semibold bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
@@ -345,7 +377,7 @@ export const FeedbackHubView: React.FC = () => {
               Stable
             </span>
           </div>
-          <p className="mt-2 text-xs text-[#71717a] font-sans">
+          <p className="mt-2 text-xs text-[#52525b] font-sans">
             Crash vitals & rating reviews
           </p>
         </div>
@@ -366,7 +398,7 @@ export const FeedbackHubView: React.FC = () => {
               </div>
               <div>
                 <span className="font-sans text-xs font-bold text-[#18181b] block">Reddit</span>
-                <span className="text-[11px] text-[#71717a] font-sans">Discussions</span>
+                <span className="text-[11px] text-[#52525b] font-sans">Discussions</span>
               </div>
             </div>
             <span className="font-sans text-xs font-semibold bg-orange-50 text-[#C2410C] px-2.5 py-0.5 rounded-full border border-orange-200/80">
@@ -379,13 +411,13 @@ export const FeedbackHubView: React.FC = () => {
               <span className="text-3xl font-bold font-sans text-[#18181b]">
                 {redditReviews.reduce((sum, r) => sum + (r.upvotes || 0), 0)}
               </span>
-              <span className="text-xs font-sans text-[#71717a]">Upvotes</span>
+              <span className="text-xs font-sans text-[#52525b]">Upvotes</span>
             </div>
             <span className="text-[11px] font-sans font-semibold text-[#C2410C] bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-full">
               High Resonance
             </span>
           </div>
-          <p className="mt-2 text-xs text-[#71717a] font-sans">
+          <p className="mt-2 text-xs text-[#52525b] font-sans">
             r/AndroidDev & r/reactnative
           </p>
         </div>
@@ -406,7 +438,7 @@ export const FeedbackHubView: React.FC = () => {
               </div>
               <div>
                 <span className="font-sans text-xs font-bold text-[#18181b] block">App Store</span>
-                <span className="text-[11px] text-[#71717a] font-sans">iOS & iPadOS</span>
+                <span className="text-[11px] text-[#52525b] font-sans">iOS & iPadOS</span>
               </div>
             </div>
             <span className="font-sans text-xs font-semibold bg-sky-50 text-sky-800 px-2.5 py-0.5 rounded-full border border-sky-200/80">
@@ -423,7 +455,7 @@ export const FeedbackHubView: React.FC = () => {
               5.0 Rating
             </span>
           </div>
-          <p className="mt-2 text-xs text-[#71717a] font-sans">
+          <p className="mt-2 text-xs text-[#52525b] font-sans">
             iOS 18 & stylus reviews
           </p>
         </div>
@@ -444,7 +476,7 @@ export const FeedbackHubView: React.FC = () => {
               </div>
               <div>
                 <span className="font-sans text-xs font-bold text-[#18181b] block">All Channels</span>
-                <span className="text-[11px] text-[#71717a] font-sans">Unified Stream</span>
+                <span className="text-[11px] text-[#52525b] font-sans">Unified Stream</span>
               </div>
             </div>
             <span className="font-sans text-xs font-semibold bg-[#18181b] text-white px-2.5 py-0.5 rounded-full">
@@ -463,7 +495,7 @@ export const FeedbackHubView: React.FC = () => {
               7 Channels
             </span>
           </div>
-          <p className="mt-2 text-xs text-[#71717a] font-sans">
+          <p className="mt-2 text-xs text-[#52525b] font-sans">
             Synthesized customer feedback
           </p>
         </div>
@@ -476,11 +508,11 @@ export const FeedbackHubView: React.FC = () => {
           <div className="flex items-center justify-between pb-3 border-b border-[#f4f4f5]">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-4.5 w-4.5 text-[#FF6039]" />
-              <h2 className="font-sans text-sm sm:text-base font-bold text-[#18181b]">
+              <h2 className="type-card-title text-base font-semibold text-[#18181b]">
                 Reviews by Channel
               </h2>
             </div>
-            <span className="text-xs text-[#71717a] font-sans">
+            <span className="text-xs text-[#52525b] font-sans">
               Feedback volume & impact score
             </span>
           </div>
@@ -507,11 +539,11 @@ export const FeedbackHubView: React.FC = () => {
           <div className="flex items-center justify-between pb-3 border-b border-[#f4f4f5]">
             <div className="flex items-center gap-2">
               <Activity className="h-4.5 w-4.5 text-emerald-600" />
-              <h2 className="font-sans text-sm sm:text-base font-bold text-[#18181b]">
+              <h2 className="type-card-title text-base font-semibold text-[#18181b]">
                 Customer Sentiment
               </h2>
             </div>
-            <span className="text-xs text-[#71717a] font-sans">
+            <span className="text-xs text-[#52525b] font-sans">
               12 total reviews
             </span>
           </div>
@@ -558,7 +590,7 @@ export const FeedbackHubView: React.FC = () => {
 
       {/* Source Channel Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 border-b border-[#EBE5DC]">
-        <span className="text-xs font-sans font-semibold text-[#71717a] uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1.5">
+        <span className="text-xs font-sans font-semibold text-[#52525b] uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1.5">
           <span>Source:</span>
         </span>
         {sources.map((s) => {
@@ -592,7 +624,7 @@ export const FeedbackHubView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#71717a]" />
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#52525b]" />
           <input
             type="text"
             value={searchQuery}
@@ -613,7 +645,7 @@ export const FeedbackHubView: React.FC = () => {
                 className={`rounded-md px-3 py-1 capitalize font-sans transition-all cursor-pointer ${
                   selectedSentiment === s
                     ? 'bg-white text-[#18181b] font-bold shadow-2xs border border-[#EBE5DC]'
-                    : 'text-[#71717a] hover:text-[#18181b]'
+                    : 'text-[#52525b] hover:text-[#18181b]'
                 }`}
               >
                 {s}
@@ -630,7 +662,7 @@ export const FeedbackHubView: React.FC = () => {
                 className={`rounded-md px-3 py-1 font-sans transition-all cursor-pointer ${
                   selectedPlatform === p
                     ? 'bg-white text-[#18181b] font-bold shadow-2xs border border-[#EBE5DC]'
-                    : 'text-[#71717a] hover:text-[#18181b]'
+                    : 'text-[#52525b] hover:text-[#18181b]'
                 }`}
               >
                 {p}
@@ -641,7 +673,7 @@ export const FeedbackHubView: React.FC = () => {
       </div>
 
       {/* Showing count indicator & Hint */}
-      <div className="flex items-center justify-between text-xs font-sans text-[#71717a]">
+      <div className="flex items-center justify-between text-xs font-sans text-[#52525b]">
         <div className="flex items-center gap-2">
           <span>
             Showing <strong className="text-[#18181b] font-semibold">{filteredFeedback.length}</strong> of{' '}
@@ -662,7 +694,7 @@ export const FeedbackHubView: React.FC = () => {
               setSelectedPlatform('All');
               setSearchQuery('');
             }}
-            className="text-[#FF6039] hover:underline font-semibold cursor-pointer"
+            className="text-[#C2410C] hover:underline font-semibold cursor-pointer"
           >
             Reset Filters
           </button>
@@ -759,7 +791,7 @@ export const FeedbackHubView: React.FC = () => {
 
                   {/* Visual Impact Indicator Bar */}
                   <div className="mt-2.5 pt-2 border-t border-[#f4f4f5] flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-1.5 font-sans text-[11px] text-[#71717a]">
+                    <div className="flex items-center gap-1.5 font-sans text-[11px] text-[#52525b]">
                       <span className="font-semibold text-[#18181b]">Impact:</span>
                       <span className="font-bold text-[#E54D26]">{fb.impactScore || 75}/100</span>
                     </div>
@@ -773,15 +805,15 @@ export const FeedbackHubView: React.FC = () => {
                         style={{ width: `${fb.impactScore || 75}%` }}
                       />
                     </div>
-                    <span className="font-sans text-[11px] font-medium text-[#71717a]">
+                    <span className="font-sans text-[11px] font-medium text-[#52525b]">
                       ~{fb.affectedUsersEstimate || 50} users
                     </span>
                   </div>
                 </div>
 
                 {/* Verbatim Teaser */}
-                <div className="mt-2.5 px-1 flex items-start gap-1.5 text-xs text-[#71717a] italic font-sans">
-                  <span className="text-[#a1a1aa] font-serif text-sm leading-none shrink-0 select-none">“</span>
+                <div className="mt-2.5 px-1 flex items-start gap-1.5 text-xs text-[#52525b] italic font-sans">
+                  <span className="text-[#52525b] font-serif text-sm leading-none shrink-0 select-none">“</span>
                   <p className="line-clamp-2 leading-relaxed">
                     {fb.comment}
                   </p>
@@ -791,12 +823,12 @@ export const FeedbackHubView: React.FC = () => {
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 px-1">
                   {fb.productArea && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#FAF7F2] text-[11px] font-sans text-[#52525b] border border-[#EBE5DC]">
-                      <Layers className="h-3 w-3 text-[#71717a]" />
+                      <Layers className="h-3 w-3 text-[#52525b]" />
                       {fb.productArea}
                     </span>
                   )}
                   {fb.tags && fb.tags.map((t) => (
-                    <span key={t} className="inline-flex items-center px-2 py-0.5 rounded-md bg-white text-[10px] font-sans text-[#71717a] border border-[#EBE5DC]">
+                    <span key={t} className="inline-flex items-center px-2 py-0.5 rounded-md bg-white text-[10px] font-sans text-[#52525b] border border-[#EBE5DC]">
                       #{t}
                     </span>
                   ))}
@@ -805,7 +837,7 @@ export const FeedbackHubView: React.FC = () => {
 
               {/* Card Footer */}
               <div className="mt-4 pt-3 border-t border-[#f4f4f5] flex items-center justify-between text-xs font-sans">
-                <div className="flex items-center gap-2.5 text-[#71717a]">
+                <div className="flex items-center gap-2.5 text-[#52525b]">
                   <div className="flex items-center gap-1 font-semibold text-[#18181b]">
                     {fb.platform === 'Android' && <AndroidLogo className="h-3.5 w-3.5 shrink-0" />}
                     {fb.platform === 'iOS' && <AppleLogo className="h-3.5 w-3.5 shrink-0 text-[#18181b]" />}
@@ -818,7 +850,7 @@ export const FeedbackHubView: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-sans font-semibold text-[#FF6039] group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+                  <span className="text-xs font-sans font-semibold text-[#C2410C] group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
                     <span>Inspect</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
@@ -870,7 +902,7 @@ export const FeedbackHubView: React.FC = () => {
                   <span>{selectedFeedbackForInspection.platform}</span>
                 </div>
                 <span className="text-[#d4d4d8]">•</span>
-                <span className="text-[#71717a] font-medium">{selectedFeedbackForInspection.appVersion}</span>
+                <span className="text-[#52525b] font-medium">{selectedFeedbackForInspection.appVersion}</span>
               </div>
 
               <div className="flex items-center gap-2.5">
@@ -910,7 +942,7 @@ export const FeedbackHubView: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="block text-[11px] font-sans font-semibold uppercase tracking-wider text-[#71717a] mb-1">
+                  <span className="block text-[11px] font-sans font-semibold uppercase tracking-wider text-[#52525b] mb-1">
                     Problem Summary
                   </span>
                   <p className="text-sm font-bold font-sans text-[#18181b] leading-relaxed">
@@ -947,7 +979,7 @@ export const FeedbackHubView: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-[#f4f4f5]">
                     <div className="flex items-center gap-2 text-xs font-sans font-bold text-[#18181b]">
-                      <MessageSquare className="h-4 w-4 text-[#71717a]" />
+                      <MessageSquare className="h-4 w-4 text-[#52525b]" />
                       <span>Actual User Review</span>
                     </div>
                     <span className="text-[10px] font-sans px-2.5 py-0.5 rounded-full bg-[#FAF7F2] text-[#52525b] font-semibold border border-[#EBE5DC]">
@@ -982,7 +1014,7 @@ export const FeedbackHubView: React.FC = () => {
                 </div>
 
                 <div className="pt-3 border-t border-[#f4f4f5] flex items-center justify-between">
-                  <span className="text-xs text-[#71717a] font-sans">Community Upvotes</span>
+                  <span className="text-xs text-[#52525b] font-sans">Community Upvotes</span>
                   <button
                     onClick={() => upvoteFeedback(selectedFeedbackForInspection.id)}
                     className="flex items-center gap-1.5 rounded-lg border border-[#EBE5DC] bg-white px-3 py-1.5 text-xs font-sans text-[#52525b] hover:text-[#18181b] hover:border-[#FF6039] transition-all cursor-pointer shadow-2xs"
@@ -1001,36 +1033,36 @@ export const FeedbackHubView: React.FC = () => {
                   <BarChart3 className="h-4 w-4 text-[#FF6039]" />
                   <span>Impact Metrics & Key Telemetry</span>
                 </div>
-                <span className="text-[11px] font-sans text-[#71717a]">Signal Profile</span>
+                <span className="text-[11px] font-sans text-[#52525b]">Signal Profile</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-white rounded-xl p-3 border border-[#EBE5DC] shadow-2xs">
-                  <span className="text-[10px] font-sans text-[#71717a] uppercase font-semibold block">Impact Score</span>
+                  <span className="text-[10px] font-sans text-[#52525b] uppercase font-semibold block">Impact Score</span>
                   <div className="mt-1 flex items-baseline gap-1.5">
                     <span className="text-xl font-bold font-sans text-[#18181b]">
                       {selectedFeedbackForInspection.impactScore || 75}
                     </span>
-                    <span className="text-xs font-sans text-[#71717a]">/100</span>
+                    <span className="text-xs font-sans text-[#52525b]">/100</span>
                   </div>
                 </div>
 
                 <div className="bg-white rounded-xl p-3 border border-[#EBE5DC] shadow-2xs">
-                  <span className="text-[10px] font-sans text-[#71717a] uppercase font-semibold block">Affected Users</span>
+                  <span className="text-[10px] font-sans text-[#52525b] uppercase font-semibold block">Affected Users</span>
                   <div className="mt-1 text-xl font-bold font-sans text-[#18181b]">
                     ~{selectedFeedbackForInspection.affectedUsersEstimate || 150}
                   </div>
                 </div>
 
                 <div className="bg-white rounded-xl p-3 border border-[#EBE5DC] shadow-2xs">
-                  <span className="text-[10px] font-sans text-[#71717a] uppercase font-semibold block">Severity</span>
+                  <span className="text-[10px] font-sans text-[#52525b] uppercase font-semibold block">Severity</span>
                   <div className="mt-1 text-base font-bold font-sans capitalize text-[#E54D26]">
                     {selectedFeedbackForInspection.severity || 'Medium'}
                   </div>
                 </div>
 
                 <div className="bg-white rounded-xl p-3 border border-[#EBE5DC] shadow-2xs">
-                  <span className="text-[10px] font-sans text-[#71717a] uppercase font-semibold block">Product Area</span>
+                  <span className="text-[10px] font-sans text-[#52525b] uppercase font-semibold block">Product Area</span>
                   <div className="mt-1 text-xs font-bold font-sans text-[#18181b] truncate">
                     {selectedFeedbackForInspection.productArea || 'Core Platform'}
                   </div>
@@ -1083,7 +1115,7 @@ export const FeedbackHubView: React.FC = () => {
         <form onSubmit={handleAddFeedback} className="space-y-4 font-sans">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 Source
               </label>
               <div className="flex items-center gap-2">
@@ -1102,7 +1134,7 @@ export const FeedbackHubView: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 Platform
               </label>
               <select
@@ -1120,7 +1152,7 @@ export const FeedbackHubView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 User Handle
               </label>
               <input
@@ -1131,7 +1163,7 @@ export const FeedbackHubView: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 Rating (1-5)
               </label>
               <input
@@ -1146,7 +1178,7 @@ export const FeedbackHubView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
               Feedback Comment
             </label>
             <textarea

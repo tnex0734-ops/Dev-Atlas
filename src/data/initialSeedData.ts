@@ -1183,13 +1183,27 @@ export const initialDecisions: ProjectDecision[] = [
   },
 ];
 
+import { buildDemoOnboardingMeeting } from './demoMeetingData';
+import { buildDemoLivingDocsMeeting } from './livingDocsDemoData';
+import { DEMO_MEETINGS } from './meetingIntelligenceDemoData';
+
 export const initialMeetings: ProjectMeeting[] = [
+  buildDemoLivingDocsMeeting(),
+  ...DEMO_MEETINGS,
+  buildDemoOnboardingMeeting(),
   {
     id: 'meet-01',
     meetingCode: 'MTG-024',
     title: 'Sprint 24 Architecture & Payment Flow Sync',
     date: 'Sep 23, 2026',
+    time: '02:00 PM',
     durationMinutes: 45,
+    meetingType: 'Architecture Review',
+    projectOrTeam: 'Payments & Backend',
+    processingStatus: 'Needs Review',
+    isDemoData: true,
+    demoLabel: 'DEMO DATA',
+    description: 'Illustrative seed record summarizing webhook idempotency decisions (summary only, no verbatim transcript attached).',
     attendees: [
       { name: 'Alex Thorne', role: 'Principal Architect', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80' },
       { name: 'Elena Rostova', role: 'Lead Product Designer', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&auto=format&fit=crop&q=80' },
@@ -1268,7 +1282,14 @@ export const initialMeetings: ProjectMeeting[] = [
     meetingCode: 'MTG-023',
     title: 'Design System 16px Spacing & Touch Target Standardization',
     date: 'Sep 18, 2026',
+    time: '11:00 AM',
     durationMinutes: 30,
+    meetingType: 'Design Review',
+    projectOrTeam: 'Design Systems',
+    processingStatus: 'Needs Review',
+    isDemoData: true,
+    demoLabel: 'DEMO DATA',
+    description: 'Illustrative seed record summarizing 16px spacing token standardization (summary only, no verbatim transcript attached).',
     attendees: [
       { name: 'Maya Lin', role: 'Staff UI Engineer', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&auto=format&fit=crop&q=80' },
       { name: 'Elena Rostova', role: 'Lead Product Designer', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80' },
@@ -1333,7 +1354,14 @@ export const initialMeetings: ProjectMeeting[] = [
     meetingCode: 'MTG-022',
     title: 'Security AST Scanner & Pre-Commit Audit Gate Triage',
     date: 'Sep 12, 2026',
+    time: '03:30 PM',
     durationMinutes: 40,
+    meetingType: 'QA & Triage',
+    projectOrTeam: 'Security & Quality',
+    processingStatus: 'Needs Review',
+    isDemoData: true,
+    demoLabel: 'DEMO DATA',
+    description: 'Illustrative seed record summarizing AST scan gating policy (summary only, no verbatim transcript attached).',
     attendees: [
       { name: 'David Vance', role: 'Security Engineer', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&auto=format&fit=crop&q=80' },
       { name: 'Alex Thorne', role: 'Principal Architect', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80' },
@@ -1384,7 +1412,14 @@ export const initialMeetings: ProjectMeeting[] = [
     meetingCode: 'MTG-021',
     title: 'Android 14 Telemetry Crash Emergency Standup',
     date: 'Aug 26, 2026',
+    time: '09:15 AM',
     durationMinutes: 25,
+    meetingType: 'Incident Postmortem',
+    projectOrTeam: 'Mobile Platform',
+    processingStatus: 'Needs Review',
+    isDemoData: true,
+    demoLabel: 'DEMO DATA',
+    description: 'Illustrative seed record summarizing Android 14 hotfix triage (summary only, no verbatim transcript attached).',
     attendees: [
       { name: 'Sarah Jenkins', role: 'Senior Product Manager', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&auto=format&fit=crop&q=80' },
       { name: 'Alex Thorne', role: 'Principal Architect', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80' },

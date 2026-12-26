@@ -20,7 +20,7 @@ export const FeatureRequestsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Flame className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Feature Requests Leaderboard
             </h1>
           </div>
@@ -47,13 +47,13 @@ export const FeatureRequestsView: React.FC = () => {
             >
               <div className="flex items-start gap-4">
                 <div className="flex flex-col items-center justify-center rounded-[8px] bg-[#fafafa] border border-[#ebebeb] p-3 min-w-[70px]">
-                  <span className="font-mono text-xs text-[#8f8f8f]">RANK</span>
+                  <span className="font-mono text-xs text-[#52525b]">RANK</span>
                   <span className="font-sans text-xl font-bold text-[#171717]">#{idx + 1}</span>
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#8f8f8f]">{req.category}</span>
+                    <span className="font-mono text-xs font-semibold text-[#52525b]">{req.category}</span>
                     <span className="text-[#ebebeb]">•</span>
                     <span className="font-mono text-xs text-[#0070f3]">{req.targetQuarter}</span>
                     <StatusBadge label={req.status} variant={statusVariants[req.status]} size="sm" />
@@ -67,7 +67,7 @@ export const FeatureRequestsView: React.FC = () => {
                     {req.description}
                   </p>
 
-                  <span className="text-[11px] font-mono text-[#8f8f8f] block pt-1">
+                  <span className="text-[11px] font-mono text-[#52525b] block pt-1">
                     Origin: {req.originSource}
                   </span>
                 </div>

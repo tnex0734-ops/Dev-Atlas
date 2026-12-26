@@ -20,7 +20,7 @@ export const IncidentsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <RadioTower className="h-5 w-5 text-[#ee0000]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Production Incidents & SRE Log
             </h1>
           </div>
@@ -68,7 +68,7 @@ export const IncidentsView: React.FC = () => {
                   </h3>
                 </div>
 
-                <div className="text-left lg:text-right font-mono text-xs text-[#8f8f8f]">
+                <div className="text-left lg:text-right font-mono text-xs text-[#52525b]">
                   <span>Started: <strong className="text-[#171717]">{inc.startedAt}</strong></span>
                   {inc.resolvedAt && (
                     <span className="block text-[#047857]">Resolved: {inc.resolvedAt}</span>
@@ -79,7 +79,7 @@ export const IncidentsView: React.FC = () => {
               {/* Root Cause & Affected Users */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
                 <div className="p-3.5 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                  <span className="text-[#8f8f8f] text-[10px] block font-semibold uppercase">
+                  <span className="text-[#52525b] text-[10px] block font-semibold uppercase">
                     AFFECTED AUDIENCE
                   </span>
                   <span className="text-[#171717] font-bold text-sm">
@@ -87,7 +87,7 @@ export const IncidentsView: React.FC = () => {
                   </span>
                 </div>
                 <div className="p-3.5 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                  <span className="text-[#8f8f8f] text-[10px] block font-semibold uppercase">
+                  <span className="text-[#52525b] text-[10px] block font-semibold uppercase">
                     ROOT CAUSE POST-MORTEM
                   </span>
                   <span className="text-[#4d4d4d]">{inc.rootCause}</span>
@@ -97,7 +97,7 @@ export const IncidentsView: React.FC = () => {
               {/* Linked Problem Cluster */}
               {inc.linkedClusterId && (
                 <div className="pt-2 flex items-center justify-between text-xs font-mono">
-                  <span className="text-[#8f8f8f]">Linked to Problem Cluster:</span>
+                  <span className="text-[#52525b]">Linked to Problem Cluster:</span>
                   <button
                     onClick={() => setActiveSection('user-issues')}
                     className="text-[#0070f3] hover:underline font-semibold flex items-center gap-1"

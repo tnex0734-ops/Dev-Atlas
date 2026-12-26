@@ -29,7 +29,7 @@ export const AIFloatingButton: React.FC = () => {
         />
         <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#161616]" />
       </span>
-      <span className="text-sm font-bold tracking-tight">
+      <span className="type-button text-sm font-semibold">
         Ask {config.label} AI
       </span>
     </button>

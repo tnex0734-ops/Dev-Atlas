@@ -20,7 +20,7 @@ export const ResearchView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Eye className="h-5 w-5 text-[#ee0000]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               UX Usability Findings & Evidence
             </h1>
           </div>
@@ -59,7 +59,7 @@ export const ResearchView: React.FC = () => {
                       {finding.findingCode}
                     </span>
                     <StatusBadge label={finding.severity} variant={severityVariants[finding.severity]} size="sm" dot />
-                    <span className="text-xs font-mono text-[#8f8f8f]">
+                    <span className="text-xs font-mono text-[#52525b]">
                       Flow: {finding.affectedFlow}
                     </span>
                   </div>
@@ -69,7 +69,7 @@ export const ResearchView: React.FC = () => {
                   </h3>
                 </div>
 
-                <span className="font-mono text-xs text-[#8f8f8f] bg-[#fafafa] px-3 py-1.5 rounded-[6px] border border-[#ebebeb] shrink-0 self-start sm:self-auto">
+                <span className="font-mono text-xs text-[#52525b] bg-[#fafafa] px-3 py-1.5 rounded-[6px] border border-[#ebebeb] shrink-0 self-start sm:self-auto">
                   Observed in {finding.participantCount} participants
                 </span>
               </div>
@@ -95,7 +95,7 @@ export const ResearchView: React.FC = () => {
               {/* Footer */}
               {finding.linkedPRD && (
                 <div className="mt-5 pt-3 border-t border-[#f2f2f2] flex items-center justify-between text-xs font-mono">
-                  <span className="text-[#8f8f8f]">Linked Specification:</span>
+                  <span className="text-[#52525b]">Linked Specification:</span>
                   <button
                     onClick={() => setActiveSection('requirements')}
                     className="text-[#0070f3] hover:underline font-semibold flex items-center gap-1"

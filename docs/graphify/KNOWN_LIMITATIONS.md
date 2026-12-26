@@ -1,0 +1,14 @@
+# Known Limitations & Truthful Capability Scope
+
+## 1. Environment & Upstream Tooling Status
+
+- **Upstream Python `graphify` (`graphifyy`) CLI & MCP Server:** Verified `Package(s) not found` in the workspace Python `3.13.14` environment, and `graphify-out/graph.json` does not exist. `GraphifyMCPProvider` and Python CLI execution transparently report `Unavailable` when missing. Out-of-the-box real indexing runs through the verified **Local Workspace TypeScript Compiler AST + Git Indexer (`local-ts-ast`)**.
+- **Static Deployment (`vite preview` / Hosting without Vite Node bridge):** Because browser sandbox security prevents client JavaScript from running `git` or `vitest` directly, `/api/graphify/*` is served only by Vite's loopback dev middleware (`server/localDevApiPlugin.ts`). In static production builds without a backend bridge, `Local Workspace AST + Git` reports `Unavailable`, while imported CI `graph.json` artifacts (`Partial`) and the labelled `Demo Snapshot Fixture (Non-Live)` remain usable.
+
+## 2. Static Analysis & Diff Boundaries
+
+- **AST Call & Dynamic Import Resolution:** `server/repoAstIndexer.ts` resolves relative ES module imports, `@/` alias imports, dynamic `import('...')`, JSX tag usages, top-level function/class/arrow/component definitions, and direct named identifier calls. Computed dynamic property dispatch (`handlers[key]()`) or indirect higher-order factories may remain unmapped.
+- **Line-Range History Matching:** `git log -L <start>,<end>:<file>` uses uncommitted line spans from the working tree when uncommitted edits exist; if lines shifted heavily before commit, `symbolCommits` gracefully omits unmatched ranges while keeping file-level `--follow` commit history intact.
+- **GitHub Branch Protection & Remote PR Approvals:** `evaluateMergeReadiness` strictly evaluates local workspace AST, configured human-approved architecture rules, and local Vitest executions (`repositoryMergeMetadataChecked: false`). Remote GitHub branch protection rules, CI workflows, and PR peer review sign-offs are outside local checks and explicitly disclosed.
+- **Base Commit vs Proposed Graph Comparison:** Unless a baseline `CodeGraph` snapshot is captured prior to editing/re-indexing or supplied programmatically, `evaluateArchitectureGuard` flags matching rules against the active graph snapshot rather than isolating newly added edges from pre-existing ones.
+- **Interactive Chrome Visual Inspection:** During final verification, automated headless Chrome attachment failed because `DevToolsActivePort` was not open on this desktop. Functional UI workflows were verified via React Testing Library (`graphProvidersAndUi.test.tsx`) and live HTTP bridge calls (`http://localhost:5173/api/graphify/*`), while manual visual browser review in Chrome stays recommended.

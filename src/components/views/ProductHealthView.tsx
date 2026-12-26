@@ -73,7 +73,7 @@ export const ProductHealthView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Activity className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Product Health Radar
             </h1>
           </div>
@@ -145,7 +145,7 @@ export const ProductHealthView: React.FC = () => {
                     <h3 className="font-sans font-semibold text-[#171717] text-base">
                       {plat.name}
                     </h3>
-                    <span className="text-[11px] font-mono text-[#8f8f8f]">
+                    <span className="text-[11px] font-mono text-[#52525b]">
                       {plat.activeUsers24h} daily actives
                     </span>
                   </div>
@@ -154,22 +154,22 @@ export const ProductHealthView: React.FC = () => {
                   <span className="font-sans text-xl font-bold text-[#171717]">
                     {plat.healthScore}
                   </span>
-                  <span className="text-[10px] text-[#8f8f8f] block font-mono">/ 100</span>
+                  <span className="text-[10px] text-[#52525b] block font-mono">/ 100</span>
                 </div>
               </div>
 
               <div className="mt-4 flex items-center justify-between">
-                <span className="text-xs text-[#8f8f8f]">Platform Health State:</span>
+                <span className="text-xs text-[#52525b]">Platform Health State:</span>
                 <StatusBadge label={plat.status} variant={plat.statusVariant} size="sm" dot />
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-3 text-xs font-mono">
                 <div className="p-2.5 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                  <span className="text-[#8f8f8f] block text-[10px]">CRASH-FREE USERS</span>
+                  <span className="text-[#52525b] block text-[10px]">CRASH-FREE USERS</span>
                   <span className="text-[#171717] font-bold text-sm">{plat.crashFreeUsers}</span>
                 </div>
                 <div className="p-2.5 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                  <span className="text-[#8f8f8f] block text-[10px]">P99 GLASS LATENCY</span>
+                  <span className="text-[#52525b] block text-[10px]">P99 GLASS LATENCY</span>
                   <span className="text-[#047857] font-bold text-sm">{plat.p99Latency}</span>
                 </div>
               </div>
@@ -193,7 +193,7 @@ export const ProductHealthView: React.FC = () => {
             </div>
 
             <div className="mt-6 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-xs font-mono">
-              <span className="text-[#8f8f8f]">Target Resolution:</span>
+              <span className="text-[#52525b]">Target Resolution:</span>
               <span className="text-[#ab570a] font-semibold">{plat.targetFix}</span>
             </div>
           </div>

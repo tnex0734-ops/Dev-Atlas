@@ -50,7 +50,7 @@ export const SecondBrainView: React.FC = () => {
           className={`flex items-center gap-2 px-3 py-1.5 rounded-[6px] text-xs font-medium transition-all ${
             activeTab === 'notes'
               ? 'bg-[#171717] text-white shadow-xs'
-              : 'text-[#71717a] hover:text-[#171717] hover:bg-[#f4f4f5]'
+              : 'text-[#52525b] hover:text-[#171717] hover:bg-[#f4f4f5]'
           }`}
         >
           <PenTool className="h-3.5 w-3.5" />
@@ -65,7 +65,7 @@ export const SecondBrainView: React.FC = () => {
           className={`flex items-center gap-2 px-3 py-1.5 rounded-[6px] text-xs font-medium transition-all ${
             activeTab === 'memory'
               ? 'bg-[#171717] text-white shadow-xs'
-              : 'text-[#71717a] hover:text-[#171717] hover:bg-[#f4f4f5]'
+              : 'text-[#52525b] hover:text-[#171717] hover:bg-[#f4f4f5]'
           }`}
         >
           <BrainCircuit className="h-3.5 w-3.5 text-amber-400" />
@@ -85,7 +85,7 @@ export const SecondBrainView: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <BrainCircuit className="h-5 w-5 text-[#171717]" />
-                <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+                <h1 className="type-page-title text-[#18181b]">
                   Second Brain & AI Note Refiner
                 </h1>
               </div>
@@ -130,7 +130,7 @@ export const SecondBrainView: React.FC = () => {
                     dot={note.isRefined}
                   />
                 </div>
-                <span className="text-xs font-mono text-[#8f8f8f] mt-1 block">
+                <span className="text-xs font-mono text-[#52525b] mt-1 block">
                   Updated: {note.updatedAt}
                 </span>
               </div>
@@ -148,7 +148,7 @@ export const SecondBrainView: React.FC = () => {
 
             {/* Raw Thought / Scratchpad Section */}
             <div>
-              <span className="text-xs font-mono uppercase tracking-wider text-[#8f8f8f] font-semibold block mb-1.5">
+              <span className="text-xs font-mono uppercase tracking-wider text-[#52525b] font-semibold block mb-1.5">
                 Developer Raw Scratchpad Note:
               </span>
               <p className="text-xs sm:text-sm text-[#4d4d4d] leading-relaxed bg-[#fafafa] p-4 rounded-[8px] border border-[#ebebeb] italic">
@@ -171,7 +171,7 @@ export const SecondBrainView: React.FC = () => {
                 {/* Key Points & Technical Takeaways */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div className="space-y-2">
-                    <span className="font-mono text-[11px] font-semibold text-[#8f8f8f] uppercase">
+                    <span className="font-mono text-[11px] font-semibold text-[#52525b] uppercase">
                       Core Architectural Findings:
                     </span>
                     <ul className="space-y-1 text-[#4d4d4d]">
@@ -225,7 +225,7 @@ export const SecondBrainView: React.FC = () => {
                 {note.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="text-[10px] bg-[#fafafa] px-2 py-0.5 rounded-[4px] text-[#8f8f8f] border border-[#ebebeb]"
+                    className="text-[10px] bg-[#fafafa] px-2 py-0.5 rounded-[4px] text-[#52525b] border border-[#ebebeb]"
                   >
                     #{tag}
                   </span>
@@ -253,7 +253,7 @@ export const SecondBrainView: React.FC = () => {
       >
         <form onSubmit={handleCreateNote} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Note Topic / Title
             </label>
             <input
@@ -267,7 +267,7 @@ export const SecondBrainView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Raw Scratchpad Thoughts
             </label>
             <textarea
@@ -281,7 +281,7 @@ export const SecondBrainView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Tags (Comma separated)
             </label>
             <input

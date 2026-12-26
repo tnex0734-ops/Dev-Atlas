@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.scrapeSiteMetadata = exports.importGithubRepo = exports.runRoleAI = void 0;
+exports.submitHRBatchEmailJob = exports.scrapeSiteMetadata = exports.importGithubRepo = exports.runRoleAI = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 // Initialize Firebase Admin SDK singleton
@@ -380,5 +380,56 @@ exports.scrapeSiteMetadata = (0, https_1.onCall)(async (request) => {
             ok: false
         };
     }
+});
+// ---------------------------------------------------------------------------
+// 4. Isolated HR Domain Capability Verifier & Privileged Action Handlers
+// ---------------------------------------------------------------------------
+async function verifyHRAccess(tenantId, uid, requiredCapability) {
+    const memberSnap = await db.doc(`orgs/${tenantId}/hrMembers/${uid}`).get();
+    if (!memberSnap.exists) {
+        throw new https_1.HttpsError('permission-denied', 'HR membership record not found for tenant.');
+    }
+    const data = memberSnap.data();
+    if (data?.role !== 'hr') {
+        throw new https_1.HttpsError('permission-denied', 'Non-HR project roles cannot access HR endpoints.');
+    }
+    const caps = Array.isArray(data?.capabilities) ? data.capabilities : [];
+    if (!caps.includes(requiredCapability)) {
+        throw new https_1.HttpsError('permission-denied', `Missing required HR capability: ${requiredCapability}`);
+    }
+    return { capabilities: caps };
+}
+exports.submitHRBatchEmailJob = (0, https_1.onCall)(async (request) => {
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'Authentication required for HR communications.');
+    }
+    const { tenantId, batchId, idempotencyKey, provider, humanConfirmed, isRejectionBatch, rejectionConfirmed } = request.data;
+    if (!tenantId || !batchId || !idempotencyKey) {
+        throw new https_1.HttpsError('invalid-argument', 'tenantId, batchId, and idempotencyKey are required.');
+    }
+    await verifyHRAccess(tenantId, request.auth.uid, 'hr.email.send');
+    if (!humanConfirmed || (isRejectionBatch && !rejectionConfirmed)) {
+        throw new https_1.HttpsError('failed-precondition', 'Explicit human confirmation required before sending.');
+    }
+    const idemRef = db.doc(`orgs/${tenantId}/hrEmailJobs/${idempotencyKey}`);
+    const existing = await idemRef.get();
+    if (existing.exists) {
+        return { status: 'deduplicated', idempotencyKey };
+    }
+    if (provider === 'gmail-api' && !process.env.GMAIL_OAUTH_CLIENT_ID) {
+        throw new https_1.HttpsError('failed-precondition', 'Gmail API OAuth credentials are not configured.');
+    }
+    if (provider === 'microsoft-graph' && !process.env.MS_GRAPH_CLIENT_ID) {
+        throw new https_1.HttpsError('failed-precondition', 'Microsoft Graph OAuth credentials are not configured.');
+    }
+    await idemRef.set({
+        batchId,
+        idempotencyKey,
+        provider,
+        actorUid: request.auth.uid,
+        status: 'queued',
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    return { status: 'queued', idempotencyKey };
 });
 //# sourceMappingURL=index.js.map

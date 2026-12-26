@@ -65,7 +65,7 @@ export const MemoryTrigger: React.FC<MemoryTriggerProps> = ({
       <button
         type="button"
         onClick={handleClick}
-        className={`inline-flex items-center gap-1.5 text-xs text-[#71717a] hover:text-[#171717] font-medium transition-colors ${className}`}
+        className={`inline-flex items-center gap-1.5 text-xs text-[#52525b] hover:text-[#171717] font-medium transition-colors ${className}`}
       >
         <BrainCircuit className="w-3.5 h-3.5 text-[#c2410c]" />
         <span>{label}</span>

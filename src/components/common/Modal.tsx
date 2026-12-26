@@ -83,6 +83,9 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {/* Modal dialog card */}
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           onClick={(e) => e.stopPropagation()}
           style={{
             position: 'relative',
@@ -116,9 +119,10 @@ export const Modal: React.FC<ModalProps> = ({
             <div>
               <h3
                 style={{
-                  fontFamily: '"Space Grotesk", -apple-system, sans-serif',
-                  fontSize: '1.125rem',
-                  fontWeight: 700,
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 'clamp(1.5rem, 1.25rem + 0.6vw, 1.875rem)',
+                  fontWeight: 400,
+                  lineHeight: 1.15,
                   letterSpacing: '-0.02em',
                   color: '#18181b',
                   margin: 0,
@@ -129,11 +133,11 @@ export const Modal: React.FC<ModalProps> = ({
               {subtitle && (
                 <p
                   style={{
-                    fontSize: '0.75rem',
-                    color: '#71717a',
-                    fontFamily: '"Space Grotesk", sans-serif',
-                    lineHeight: '1.5',
-                    marginTop: '3px',
+                    fontSize: '0.875rem',
+                    color: '#52525b',
+                    fontFamily: 'var(--font-ui)',
+                    lineHeight: '1.4',
+                    marginTop: '4px',
                     marginBottom: 0,
                   }}
                 >
@@ -142,11 +146,13 @@ export const Modal: React.FC<ModalProps> = ({
               )}
             </div>
             <button
+              type="button"
+              aria-label="Close modal"
               onClick={onClose}
               style={{
                 borderRadius: '8px',
                 padding: '6px',
-                color: '#71717a',
+                color: '#52525b',
                 backgroundColor: '#FAF7F2',
                 border: '1px solid #EBE5DC',
                 cursor: 'pointer',

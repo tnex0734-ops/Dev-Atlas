@@ -35,7 +35,7 @@ export const DesignLibraryView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Palette className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Geist Design Token Library
             </h1>
           </div>
@@ -53,7 +53,7 @@ export const DesignLibraryView: React.FC = () => {
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
                 selectedCategory === c
                   ? 'bg-[#171717] text-white font-medium shadow-sm'
-                  : 'text-[#8f8f8f] hover:text-[#171717]'
+                  : 'text-[#52525b] hover:text-[#171717]'
               }`}
             >
               {c}
@@ -104,7 +104,7 @@ export const DesignLibraryView: React.FC = () => {
             </div>
 
             <div className="mt-5 pt-3 border-t border-[#f2f2f2] flex items-center justify-between">
-              <span className="font-mono text-[11px] text-[#8f8f8f]">
+              <span className="font-mono text-[11px] text-[#52525b]">
                 {token.cssVariable}
               </span>
               <button

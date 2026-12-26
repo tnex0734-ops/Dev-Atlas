@@ -28,7 +28,7 @@ export const DesignReviewsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <MessageSquareMore className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Design Review Discussion Threads
             </h1>
           </div>
@@ -44,7 +44,7 @@ export const DesignReviewsView: React.FC = () => {
           <div className="rounded-[12px] border border-dashed border-[#ebebeb] bg-white p-12 text-center">
             <MessageSquareMore className="h-10 w-10 text-[#a1a1a1] mx-auto mb-3" />
             <h3 className="text-sm font-semibold text-[#171717]">No Design Review Threads Active</h3>
-            <p className="text-xs text-[#8f8f8f] mt-1 max-w-md mx-auto">
+            <p className="text-xs text-[#52525b] mt-1 max-w-md mx-auto">
               Design review discussion threads will appear when components are flagged for visual inspection in Validation Studio.
             </p>
           </div>
@@ -67,12 +67,12 @@ export const DesignReviewsView: React.FC = () => {
                     dot
                   />
                 </div>
-                <p className="text-xs text-[#8f8f8f] font-mono mt-1">
+                <p className="text-xs text-[#52525b] font-mono mt-1">
                   Target Component: <span className="text-[#171717] font-medium">{thread.component}</span> • Thread Author: <span className="text-[#171717] font-medium">{thread.author}</span>
                 </p>
               </div>
 
-              <span className="text-xs font-mono text-[#8f8f8f]">
+              <span className="text-xs font-mono text-[#52525b]">
                 Last Activity: {thread.lastActivity}
               </span>
             </div>
@@ -91,7 +91,7 @@ export const DesignReviewsView: React.FC = () => {
                         {c.role}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono text-[#8f8f8f]">{c.time}</span>
+                    <span className="text-[10px] font-mono text-[#52525b]">{c.time}</span>
                   </div>
                   <p className="text-xs sm:text-sm text-[#4d4d4d] leading-relaxed">
                     {c.text}

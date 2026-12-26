@@ -20,7 +20,7 @@ export const DevFeaturesView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <GitBranch className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Sprint Features & Pull Request Tracker
             </h1>
           </div>
@@ -62,7 +62,7 @@ export const DevFeaturesView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="text-right font-mono text-xs text-[#8f8f8f]">
+                <div className="text-right font-mono text-xs text-[#52525b]">
                   <span>Author: </span>
                   <strong className="text-[#171717]">{feat.author}</strong>
                 </div>
@@ -71,11 +71,11 @@ export const DevFeaturesView: React.FC = () => {
               {/* Branch and Progress */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
                 <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb] flex items-center justify-between">
-                  <span className="text-[#8f8f8f]">Git Branch:</span>
+                  <span className="text-[#52525b]">Git Branch:</span>
                   <span className="text-[#171717] font-semibold">{feat.branchName}</span>
                 </div>
                 <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb] flex items-center justify-between">
-                  <span className="text-[#8f8f8f]">Commit Count:</span>
+                  <span className="text-[#52525b]">Commit Count:</span>
                   <span className="text-[#ab570a] font-semibold flex items-center gap-1">
                     <GitCommit className="h-3.5 w-3.5" /> {feat.commitCount} commits
                   </span>
@@ -85,7 +85,7 @@ export const DevFeaturesView: React.FC = () => {
               {/* Progress Bar */}
               <div>
                 <div className="flex items-center justify-between text-xs font-mono mb-1">
-                  <span className="text-[#8f8f8f]">Branch Readiness & Tests</span>
+                  <span className="text-[#52525b]">Branch Readiness & Tests</span>
                   <span className="font-bold text-[#171717]">{feat.progressPercent}%</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-[#ebebeb] overflow-hidden">
@@ -99,7 +99,7 @@ export const DevFeaturesView: React.FC = () => {
               {/* Linked Dev Tasks */}
               <div className="pt-2 flex items-center justify-between text-xs font-mono">
                 <div className="flex items-center gap-2">
-                  <span className="text-[#8f8f8f]">Linked Tasks:</span>
+                  <span className="text-[#52525b]">Linked Tasks:</span>
                   {feat.linkedDevTasks.map((code) => (
                     <span
                       key={code}

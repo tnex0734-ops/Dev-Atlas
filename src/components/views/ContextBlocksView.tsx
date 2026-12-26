@@ -73,7 +73,7 @@ export const ContextBlocksView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <BookOpen className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               System Context Blocks Hub
             </h1>
           </div>
@@ -109,7 +109,7 @@ export const ContextBlocksView: React.FC = () => {
             className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${
               selectedCategory === cat
                 ? 'bg-[#171717] text-white font-medium shadow-sm'
-                : 'bg-white text-[#8f8f8f] hover:text-[#171717] border border-[#ebebeb]'
+                : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
             }`}
           >
             {cat}
@@ -123,7 +123,7 @@ export const ContextBlocksView: React.FC = () => {
           <div className="rounded-[12px] border border-dashed border-[#ebebeb] bg-white p-12 text-center">
             <BookOpen className="h-10 w-10 text-[#a1a1a1] mx-auto mb-3" />
             <h3 className="text-sm font-semibold text-[#171717]">No Context Blocks Found</h3>
-            <p className="text-xs text-[#8f8f8f] mt-1 max-w-md mx-auto">
+            <p className="text-xs text-[#52525b] mt-1 max-w-md mx-auto">
               Add reusable system context blocks (Service Contracts, Security Guardrails, State Machines) to inject into AI prompt pipelines.
             </p>
             <button
@@ -146,7 +146,7 @@ export const ContextBlocksView: React.FC = () => {
                   <span className="font-mono text-xs font-semibold text-[#0070f3] bg-[#eff6ff] px-2.5 py-0.5 rounded-[4px] border border-[#bfdbfe] uppercase">
                     {block.category}
                   </span>
-                  <span className="text-xs font-mono text-[#8f8f8f]">
+                  <span className="text-xs font-mono text-[#52525b]">
                     Author: <span className="text-[#171717]">{block.author}</span> • Updated: {block.lastUpdated}
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export const ContextBlocksView: React.FC = () => {
               {block.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="font-mono text-[10px] bg-[#fafafa] px-2 py-0.5 rounded-[4px] text-[#8f8f8f] border border-[#ebebeb]"
+                  className="font-mono text-[10px] bg-[#fafafa] px-2 py-0.5 rounded-[4px] text-[#52525b] border border-[#ebebeb]"
                 >
                   #{tag}
                 </span>
@@ -202,7 +202,7 @@ export const ContextBlocksView: React.FC = () => {
       >
         <form onSubmit={handleCreateBlock} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Block Title
             </label>
             <input
@@ -216,7 +216,7 @@ export const ContextBlocksView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Category
             </label>
             <select
@@ -233,7 +233,7 @@ export const ContextBlocksView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Specification / Code Snippet
             </label>
             <textarea
@@ -247,7 +247,7 @@ export const ContextBlocksView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Tags (Comma separated)
             </label>
             <input

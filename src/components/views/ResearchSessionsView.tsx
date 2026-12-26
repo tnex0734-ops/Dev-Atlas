@@ -20,7 +20,7 @@ export const ResearchSessionsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Microscope className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               UX Research Interview Sessions
             </h1>
           </div>
@@ -55,7 +55,7 @@ export const ResearchSessionsView: React.FC = () => {
                   </span>
                   <StatusBadge label={session.type} variant="neutral" size="sm" />
                 </div>
-                <span className="text-xs font-mono text-[#8f8f8f]">{session.date}</span>
+                <span className="text-xs font-mono text-[#52525b]">{session.date}</span>
               </div>
 
               <div className="mt-3 flex items-center justify-between text-xs font-mono text-[#4d4d4d]">
@@ -63,7 +63,7 @@ export const ResearchSessionsView: React.FC = () => {
                   <User className="h-3.5 w-3.5 text-[#171717]" />
                   {session.participantHandle}
                 </span>
-                <span className="flex items-center gap-1 text-[#8f8f8f]">
+                <span className="flex items-center gap-1 text-[#52525b]">
                   <Clock className="h-3.5 w-3.5" /> {session.durationMinutes} mins
                 </span>
               </div>
@@ -97,13 +97,13 @@ export const ResearchSessionsView: React.FC = () => {
                 {session.tags.map((t) => (
                   <span
                     key={t}
-                    className="font-mono text-[10px] bg-[#fafafa] px-2 py-0.5 rounded-[4px] text-[#8f8f8f] border border-[#ebebeb]"
+                    className="font-mono text-[10px] bg-[#fafafa] px-2 py-0.5 rounded-[4px] text-[#52525b] border border-[#ebebeb]"
                   >
                     #{t}
                   </span>
                 ))}
               </div>
-              <span className="text-xs font-mono text-[#8f8f8f]">
+              <span className="text-xs font-mono text-[#52525b]">
                 Target: {session.personaTarget}
               </span>
             </div>

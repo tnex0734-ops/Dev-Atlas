@@ -94,8 +94,8 @@ export const VoiceInput: React.FC<Props> = ({ onTranscript, disabled }) => {
         disabled={disabled}
         className={`p-2 rounded-lg transition-all ${
           isListening
-            ? 'bg-red-50 text-red-500 animate-pulse'
-            : 'text-[#a1a1aa] hover:text-[#171717] hover:bg-[#f5f5f5]'
+            ? 'bg-red-50 text-red-700 animate-pulse'
+            : 'text-[#52525b] hover:text-[#161616] hover:bg-[#f5f5f5]'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
         title={isListening ? 'Stop recording' : 'Voice input'}
       >

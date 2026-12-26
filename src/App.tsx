@@ -13,11 +13,20 @@ import { MemoryDrawer } from './components/memory/MemoryDrawer';
 import { OverviewView } from './components/views/OverviewView';
 
 // Code-split modular views for high-performance bundle loading
+const MemoryHubView = lazy(() => import('./components/views/MemoryHubView').then(m => ({ default: m.MemoryHubView })));
+const ProjectsHubView = lazy(() => import('./components/views/ProjectsHubView').then(m => ({ default: m.ProjectsHubView })));
+const KnowledgeGraphView = lazy(() => import('./components/views/KnowledgeGraphView').then(m => ({ default: m.KnowledgeGraphView })));
+const EngineeringIntelligenceView = lazy(() => import('./components/views/EngineeringIntelligenceView').then(m => ({ default: m.EngineeringIntelligenceView })));
+const SourcesView = lazy(() => import('./components/views/SourcesView').then(m => ({ default: m.SourcesView })));
+const AllCapabilitiesView = lazy(() => import('./components/views/AllCapabilitiesView').then(m => ({ default: m.AllCapabilitiesView })));
+const RoleHomeView = lazy(() => import('./components/views/RoleHomeView').then(m => ({ default: m.RoleHomeView })));
 const ProductHealthView = lazy(() => import('./components/views/ProductHealthView').then(m => ({ default: m.ProductHealthView })));
 const RoadmapView = lazy(() => import('./components/views/RoadmapView').then(m => ({ default: m.RoadmapView })));
 const FeaturesView = lazy(() => import('./components/views/FeaturesView').then(m => ({ default: m.FeaturesView })));
 const RequirementsView = lazy(() => import('./components/views/RequirementsView').then(m => ({ default: m.RequirementsView })));
 const FeedbackHubView = lazy(() => import('./components/views/FeedbackHubView').then(m => ({ default: m.FeedbackHubView })));
+const CompetitorIntelligenceView = lazy(() => import('./components/views/CompetitorIntelligenceView').then(m => ({ default: m.CompetitorIntelligenceView })));
+const HRWorkspaceView = lazy(() => import('./components/views/HRWorkspaceView').then(m => ({ default: m.HRWorkspaceView })));
 const UserIssuesView = lazy(() => import('./components/views/UserIssuesView').then(m => ({ default: m.UserIssuesView })));
 const FeatureRequestsView = lazy(() => import('./components/views/FeatureRequestsView').then(m => ({ default: m.FeatureRequestsView })));
 const InsightsView = lazy(() => import('./components/views/InsightsView').then(m => ({ default: m.InsightsView })));
@@ -48,13 +57,26 @@ const MeetingsView = lazy(() => import('./components/views/MeetingsView').then(m
 const ConnectorsView = lazy(() => import('./components/views/ConnectorsView').then(m => ({ default: m.ConnectorsView })));
 
 const MainAppContent: React.FC = () => {
-  const { activeSection } = useProject();
+  const { activeSection, activeRole, roleViewNotice, dismissRoleViewNotice, selectRole } = useProject();
   const [isMobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const renderActiveView = () => {
     switch (activeSection) {
       case 'overview':
-        return <OverviewView />;
+        if (activeRole === 'hr') return <HRWorkspaceView />;
+        return activeRole === 'all' ? <OverviewView /> : <RoleHomeView />;
+      case 'projects':
+        return <ProjectsHubView />;
+      case 'memory':
+        return <MemoryHubView />;
+      case 'knowledge-graph':
+        return <KnowledgeGraphView />;
+      case 'engineering-intel':
+        return <EngineeringIntelligenceView />;
+      case 'sources':
+        return <SourcesView />;
+      case 'all-capabilities':
+        return <AllCapabilitiesView />;
       case 'product-health':
         return <ProductHealthView />;
       case 'roadmap':
@@ -75,6 +97,16 @@ const MainAppContent: React.FC = () => {
         return <FeatureRequestsView />;
       case 'insights':
         return <InsightsView />;
+      case 'competitors':
+        return <CompetitorIntelligenceView />;
+
+      case 'hr-jobs':
+      case 'hr-intake':
+      case 'hr-candidates':
+      case 'hr-vault':
+      case 'hr-communications':
+      case 'hr-audit':
+        return <HRWorkspaceView />;
 
       case 'research':
         return <ResearchSessionsView />;
@@ -163,12 +195,38 @@ const MainAppContent: React.FC = () => {
 
         {/* Main Scrollable View Area */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+          {roleViewNotice && (
+            <div
+              role="status"
+              className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#FFD6CC] bg-[#FFF0EC] px-4 py-3 text-xs text-[#18181b]"
+            >
+              <span>{roleViewNotice}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                {activeRole !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => selectRole('all')}
+                    className="rounded-md bg-[#18181b] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#3f3f46] cursor-pointer"
+                  >
+                    Open in All Showcase
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={dismissRoleViewNotice}
+                  className="rounded-md border border-[#E4DDD2] bg-white px-2.5 py-1 text-xs font-semibold text-[#18181b] hover:bg-[#FAF7F2] cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
           <Suspense
             fallback={
               <div className="flex min-h-[320px] w-full items-center justify-center">
                 <div className="flex flex-col items-center gap-3">
                   <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#FF6039] border-t-transparent" />
-                  <span className="text-xs font-mono text-[#71717a]">Loading section...</span>
+                  <span className="text-xs font-sans font-medium text-[#52525b]">Loading section...</span>
                 </div>
               </div>
             }
@@ -182,6 +240,7 @@ const MainAppContent: React.FC = () => {
 };
 
 import { AuthProvider } from './context/AuthContext';
+import { HRWorkspaceProvider } from './context/HRWorkspaceContext';
 
 const AuthBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { activeWorkspace } = useProject();
@@ -193,7 +252,9 @@ export function App() {
     <ProjectProvider>
       <AuthBridge>
         <AIProvider>
-          <MainAppContent />
+          <HRWorkspaceProvider>
+            <MainAppContent />
+          </HRWorkspaceProvider>
         </AIProvider>
       </AuthBridge>
     </ProjectProvider>

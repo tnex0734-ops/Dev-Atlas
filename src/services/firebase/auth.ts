@@ -86,6 +86,15 @@ export const DEMO_USERS: Record<string, DemoUserDef> = {
     defaultRole: 'memory',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop'
   },
+  hr: {
+    uid: 'demo-hr-001',
+    email: 'hr@devatlas.internal',
+    name: 'Nadia Patel (People Ops & HR)',
+    displayName: 'Nadia Patel',
+    role: 'hr',
+    defaultRole: 'hr',
+    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&h=100&fit=crop'
+  },
   all: {
     uid: 'demo-exec-001',
     email: 'executive@devatlas.internal',

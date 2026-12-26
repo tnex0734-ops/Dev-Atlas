@@ -49,17 +49,18 @@ export const OnboardingBanner: React.FC = () => {
               <BrainCircuit className="h-3 w-3" />
               <span>DevAtlas Project Memory OS</span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#18181b]">
+            <h2 className="type-section-title">
               Understand what’s happening, what was decided, and why
             </h2>
-            <p className="text-xs sm:text-sm text-[#52525b] max-w-2xl leading-relaxed">
+            <p className="text-sm text-[#3f3f46] max-w-2xl leading-relaxed">
               DevAtlas connects your team’s lifecycle into persistent institutional memory so you never have to reconstruct past decisions from scratch.
             </p>
           </div>
 
           <button
+            type="button"
             onClick={handleDismiss}
-            className="p-1.5 rounded-lg text-[#71717a] hover:text-[#18181b] hover:bg-black/5 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#52525b] hover:text-[#18181b] hover:bg-black/5 transition-colors cursor-pointer"
             aria-label="Dismiss welcome banner"
             title="Dismiss"
           >
@@ -78,12 +79,12 @@ export const OnboardingBanner: React.FC = () => {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FAF7F2] border border-[#EBE5DC] text-[#FF6039]">
                 <Calendar className="h-4 w-4" />
               </span>
-              <span className="font-mono text-[10px] font-bold text-[#71717a]">01 • Syncs</span>
+              <span className="font-mono text-[11px] font-semibold text-[#52525b]">01 • Syncs</span>
             </div>
-            <h3 className="text-xs font-bold text-[#18181b] group-hover:text-[#FF6039] transition-colors">
+            <h3 className="text-sm font-semibold text-[#18181b] group-hover:text-[#C2410C] transition-colors">
               Discussions & Syncs
             </h3>
-            <p className="text-[11px] text-[#71717a] leading-relaxed">
+            <p className="text-xs text-[#52525b] leading-relaxed">
               Structured meeting notes linking discussion points to resulting ADRs and task owners.
             </p>
           </div>
@@ -97,12 +98,12 @@ export const OnboardingBanner: React.FC = () => {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FAF7F2] border border-[#EBE5DC] text-[#FF6039]">
                 <Scale className="h-4 w-4" />
               </span>
-              <span className="font-mono text-[10px] font-bold text-[#71717a]">02 • Decisions</span>
+              <span className="font-mono text-[11px] font-semibold text-[#52525b]">02 • Decisions</span>
             </div>
-            <h3 className="text-xs font-bold text-[#18181b] group-hover:text-[#FF6039] transition-colors">
+            <h3 className="text-sm font-semibold text-[#18181b] group-hover:text-[#C2410C] transition-colors">
               Permanent Decision Log
             </h3>
-            <p className="text-[11px] text-[#71717a] leading-relaxed">
+            <p className="text-xs text-[#52525b] leading-relaxed">
               Immutable ADRs explaining *why* technical and product decisions were made.
             </p>
           </div>
@@ -116,12 +117,12 @@ export const OnboardingBanner: React.FC = () => {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FAF7F2] border border-[#EBE5DC] text-[#FF6039]">
                 <Kanban className="h-4 w-4" />
               </span>
-              <span className="font-mono text-[10px] font-bold text-[#71717a]">03 • Work</span>
+              <span className="font-mono text-[11px] font-semibold text-[#52525b]">03 • Work</span>
             </div>
-            <h3 className="text-xs font-bold text-[#18181b] group-hover:text-[#FF6039] transition-colors">
+            <h3 className="text-sm font-semibold text-[#18181b] group-hover:text-[#C2410C] transition-colors">
               Connected Sprint Tasks
             </h3>
-            <p className="text-[11px] text-[#71717a] leading-relaxed">
+            <p className="text-xs text-[#52525b] leading-relaxed">
               Kanban tasks showing "Why am I doing this?" with direct links back to decisions.
             </p>
           </div>
@@ -135,12 +136,12 @@ export const OnboardingBanner: React.FC = () => {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FF6039] text-[#161616]">
                 <BrainCircuit className="h-4 w-4" />
               </span>
-              <span className="font-mono text-[10px] font-bold text-[#FF6039]">04 • AI Studio</span>
+              <span className="font-mono text-[11px] font-semibold text-[#C2410C]">04 • AI Studio</span>
             </div>
-            <h3 className="text-xs font-bold text-[#18181b] group-hover:text-[#FF6039] transition-colors">
+            <h3 className="text-sm font-semibold text-[#18181b] group-hover:text-[#C2410C] transition-colors">
               Role-Aware AI Studio
             </h3>
-            <p className="text-[11px] text-[#71717a] leading-relaxed">
+            <p className="text-xs text-[#52525b] leading-relaxed">
               Ask role-specific questions grounded in real project memory with source links.
             </p>
           </div>
@@ -148,7 +149,7 @@ export const OnboardingBanner: React.FC = () => {
 
         {/* Footer Actions */}
         <div className="mt-4 pt-3 border-t border-[#f0ebe3] flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-[#71717a]">
+          <div className="flex items-center gap-2 text-[#52525b]">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             <span>Active Project: <strong>{activeWorkspace.name}</strong> ({activeWorkspace.code})</span>
           </div>

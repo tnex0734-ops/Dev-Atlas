@@ -21,7 +21,7 @@ export const ReleasesView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Server className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Releases & Post-Deployment Sentiment Delta
             </h1>
           </div>
@@ -49,7 +49,7 @@ export const ReleasesView: React.FC = () => {
                     {rel.version}
                   </span>
                   <StatusBadge label={rel.status} variant="green" size="sm" dot />
-                  <span className="text-xs font-mono text-[#8f8f8f] flex items-center gap-1">
+                  <span className="text-xs font-mono text-[#52525b] flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5" /> Deployed: {rel.deployedAt}
                   </span>
                 </div>
@@ -62,12 +62,12 @@ export const ReleasesView: React.FC = () => {
               {/* Sentiment Delta Metric Tile */}
               <div className="flex items-center gap-4 rounded-[8px] bg-[#fafafa] p-4 border border-[#ebebeb] font-mono">
                 <div>
-                  <span className="text-[10px] text-[#8f8f8f] uppercase block">PRE-RELEASE</span>
+                  <span className="text-[10px] text-[#52525b] uppercase block">PRE-RELEASE</span>
                   <span className="text-sm font-bold text-[#4d4d4d]">{rel.preReleaseSentiment}%</span>
                 </div>
-                <span className="text-[#8f8f8f] text-lg">➔</span>
+                <span className="text-[#52525b] text-lg">➔</span>
                 <div>
-                  <span className="text-[10px] text-[#8f8f8f] uppercase block">POST-RELEASE</span>
+                  <span className="text-[10px] text-[#52525b] uppercase block">POST-RELEASE</span>
                   <span className="text-sm font-bold text-[#047857]">{rel.postReleaseSentiment}%</span>
                 </div>
                 <div className="border-l border-[#ebebeb] pl-3">
@@ -99,7 +99,7 @@ export const ReleasesView: React.FC = () => {
 
             {/* Footer */}
             <div className="pt-2 flex items-center justify-between text-xs font-mono">
-              <span className="text-[#8f8f8f]">
+              <span className="text-[#52525b]">
                 Continuous telemetry confirmed 84% drop in broadcast lag complaints.
               </span>
               <button

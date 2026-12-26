@@ -18,7 +18,7 @@ export const UserPatternsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               User Personas & Behavioral Archetypes
             </h1>
           </div>
@@ -53,7 +53,7 @@ export const UserPatternsView: React.FC = () => {
                   <span className="text-lg font-bold text-[#171717]">
                     {persona.prevalencePercentage}%
                   </span>
-                  <span className="block text-[10px] text-[#8f8f8f] uppercase">Prevalence</span>
+                  <span className="block text-[10px] text-[#52525b] uppercase">Prevalence</span>
                 </div>
               </div>
 
@@ -95,7 +95,7 @@ export const UserPatternsView: React.FC = () => {
             </div>
 
             {/* Triggers footer */}
-            <div className="mt-6 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-[11px] font-mono text-[#8f8f8f]">
+            <div className="mt-6 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-[11px] font-mono text-[#52525b]">
               <span>Triggers: {persona.triggerScenarios.join(' • ')}</span>
             </div>
           </div>

@@ -12,6 +12,23 @@ import {
 import { db } from '../firebase/config';
 import { ProjectMeeting } from '../../types';
 
+// Firestore rejects explicit `undefined` property values; strip them recursively while preserving arrays/nulls.
+function sanitizeForFirestore<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeForFirestore(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = sanitizeForFirestore(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export const meetingRepository = {
   async getMeetings(projectId: string): Promise<ProjectMeeting[]> {
     try {
@@ -25,10 +42,18 @@ export const meetingRepository = {
 
   async saveMeeting(projectId: string, meeting: ProjectMeeting): Promise<void> {
     const ref = doc(db, 'projects', projectId, 'meetings', meeting.id);
-    await setDoc(ref, {
+    await setDoc(ref, sanitizeForFirestore({
       ...meeting,
       updatedAt: serverTimestamp()
-    }, { merge: true });
+    }), { merge: true });
+  },
+
+  async updateMeeting(projectId: string, meetingId: string, updates: Partial<ProjectMeeting>): Promise<void> {
+    const ref = doc(db, 'projects', projectId, 'meetings', meetingId);
+    await setDoc(ref, sanitizeForFirestore({
+      ...updates,
+      updatedAt: serverTimestamp()
+    }), { merge: true });
   },
 
   async toggleActionItem(
@@ -39,12 +64,14 @@ export const meetingRepository = {
     currentMeeting: ProjectMeeting
   ): Promise<ProjectMeeting> {
     const updatedActionItems = currentMeeting.actionItems.map((item) =>
-      item.id === actionItemId ? { ...item, done } : item
+      item.id === actionItemId
+        ? { ...item, done, status: done ? ('done' as const) : ('open' as const) }
+        : item
     );
 
     const ref = doc(db, 'projects', projectId, 'meetings', meetingId);
     await updateDoc(ref, {
-      actionItems: updatedActionItems,
+      actionItems: sanitizeForFirestore(updatedActionItems),
       updatedAt: serverTimestamp()
     });
 

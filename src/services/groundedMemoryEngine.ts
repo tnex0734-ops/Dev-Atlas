@@ -61,28 +61,39 @@ export function generateGroundedProjectResponse(
     query.includes('sync') ||
     query.includes('discuss') ||
     query.includes('action item') ||
-    query.includes('who owns')
+    query.includes('who owns') ||
+    query.includes('demo-mtg-') ||
+    query.includes('mtg-')
   ) {
     if (meetings.length > 0) {
-      const latestMeeting = meetings[0];
-      lines.push(`**Recent Project Meeting: ${latestMeeting.title} [${latestMeeting.meetingCode}]**`);
-      lines.push(`• **Date & Duration:** ${latestMeeting.date} (${latestMeeting.durationMinutes} minutes)`);
-      lines.push(`• **Attendees:** ${latestMeeting.attendees.map((a: any) => `${a.name} (${a.role.split(' ')[0]})`).join(', ')}`);
-      lines.push(`• **Executive Summary:** ${latestMeeting.summary}`);
+      const targetMeeting =
+        meetings.find(
+          (m: any) =>
+            (m.meetingCode && query.includes(m.meetingCode.toLowerCase())) ||
+            (m.id && query.includes(m.id.toLowerCase())) ||
+            (m.title && query.includes(m.title.toLowerCase()))
+        ) || meetings[0];
+
+      lines.push(`**Meeting Record: ${targetMeeting.title} [${targetMeeting.meetingCode}]**`);
+      lines.push(`• **Provenance:** ${targetMeeting.isDemoData ? targetMeeting.provenanceLabel || 'DEMO DATA — fictional sample meeting' : 'Workspace meeting record'} • **Date & Duration:** ${targetMeeting.date} (${targetMeeting.durationMinutes} min)`);
+      lines.push(`• **Attendees:** ${targetMeeting.attendees.map((a: any) => `${a.name} (${a.role})`).join(', ')}`);
+      lines.push(`• **Executive Summary:** ${targetMeeting.summary}`);
 
       sources.push({
-        id: latestMeeting.id,
+        id: targetMeeting.id,
         type: 'meeting',
-        title: latestMeeting.title,
-        entityId: latestMeeting.id,
+        title: targetMeeting.title,
+        entityId: targetMeeting.id,
         section: 'meetings',
-        date: latestMeeting.date,
+        date: targetMeeting.date,
       });
 
-      if (latestMeeting.decisions && latestMeeting.decisions.length > 0) {
-        lines.push(`\n**Decisions Reached:**`);
-        latestMeeting.decisions.forEach((d: any) => {
-          lines.push(`• **${d.linkedDecisionCode || 'Decision'}:** ${d.text}`);
+      if (targetMeeting.decisions && targetMeeting.decisions.length > 0) {
+        lines.push(`\n**Decisions & Proposals:**`);
+        targetMeeting.decisions.forEach((d: any) => {
+          const state = d.outcomeState || (d.decisionStatus === 'proposed' ? 'Deferred' : d.decisionStatus === 'unresolved' ? 'No Decision' : 'Decided');
+          const segRef = d.sourceSegmentIds?.length ? ` [segments: ${d.sourceSegmentIds.join(', ')}]` : d.timestamp ? ` [${d.timestamp}]` : '';
+          lines.push(`• **${d.linkedDecisionCode || state}:** ${d.text}${segRef}`);
           if (d.linkedDecisionId) {
             sources.push({
               id: d.linkedDecisionId,
@@ -95,10 +106,13 @@ export function generateGroundedProjectResponse(
         });
       }
 
-      if (latestMeeting.actionItems && latestMeeting.actionItems.length > 0) {
+      if (targetMeeting.actionItems && targetMeeting.actionItems.length > 0) {
         lines.push(`\n**Action Items & Ownership:**`);
-        latestMeeting.actionItems.forEach((a: any) => {
-          lines.push(`• [${a.done ? 'DONE' : 'PENDING'}] ${a.text} — **Owner: @${a.owner}**${a.linkedTaskCode ? ` (Task: ${a.linkedTaskCode})` : ''}`);
+        targetMeeting.actionItems.forEach((a: any) => {
+          const ownerLabel = a.owner && a.owner.trim() ? a.owner : 'Unassigned';
+          const dueLabel = a.dueDate ? ` • Due: ${a.dueDate}` : ' • Due: Not specified';
+          const segRef = a.sourceSegmentIds?.length ? ` [${a.sourceSegmentIds.join(', ')}]` : '';
+          lines.push(`• [${a.done ? 'DONE' : 'OPEN'}] ${a.text} — **Owner: ${ownerLabel}**${dueLabel}${segRef}`);
           if (a.linkedTaskId) {
             sources.push({
               id: a.linkedTaskId,
@@ -111,18 +125,22 @@ export function generateGroundedProjectResponse(
         });
       }
 
-      if (latestMeeting.unresolvedQuestions && latestMeeting.unresolvedQuestions.length > 0) {
-        lines.push(`\n**Unresolved Questions:**`);
-        latestMeeting.unresolvedQuestions.forEach((q: string) => {
+      if (targetMeeting.unresolvedQuestions && targetMeeting.unresolvedQuestions.length > 0) {
+        lines.push(`\n**Unresolved Questions & Uncertainty:**`);
+        targetMeeting.unresolvedQuestions.forEach((q: string) => {
           lines.push(`• ${q}`);
         });
+      }
+
+      if (!targetMeeting.transcriptSegments || targetMeeting.transcriptSegments.length === 0) {
+        lines.push(`\n_Note: No verbatim transcript segments attached to this meeting record; summary notes only._`);
       }
 
       suggestedQuestions.push('What are the downstream tasks for this decision?');
       suggestedQuestions.push('What changed in this sprint?');
     } else {
       lines.push("I couldn't find any recorded project meetings or syncs in this workspace yet.");
-      suggestedQuestions.push('Record a new sync in Discussions & Syncs');
+      suggestedQuestions.push('Create or import a meeting in Meeting Intelligence');
     }
   }
 

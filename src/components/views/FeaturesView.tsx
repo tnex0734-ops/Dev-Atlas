@@ -44,7 +44,7 @@ export const FeaturesView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Features Master Directory
             </h1>
           </div>
@@ -58,7 +58,7 @@ export const FeaturesView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#8f8f8f]" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#52525b]" />
           <input
             type="text"
             value={searchQuery}
@@ -77,7 +77,7 @@ export const FeaturesView: React.FC = () => {
               className={`rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all ${
                 filterStage === st
                   ? 'bg-[#171717] text-white font-medium shadow-sm'
-                  : 'bg-white text-[#8f8f8f] hover:text-[#171717] border border-[#ebebeb]'
+                  : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
               }`}
             >
               {st}
@@ -108,7 +108,7 @@ export const FeaturesView: React.FC = () => {
                     <span className="font-mono text-xs font-semibold text-[#171717] bg-[#f5f5f5] px-2 py-0.5 rounded-[4px] border border-[#ebebeb]">
                       {feat.featureCode}
                     </span>
-                    <span className="text-xs font-mono text-[#8f8f8f]">{feat.category}</span>
+                    <span className="text-xs font-mono text-[#52525b]">{feat.category}</span>
                   </div>
                   <StatusBadge label={feat.stage} variant={stageVariants[feat.stage]} size="sm" dot />
                 </div>
@@ -123,7 +123,7 @@ export const FeaturesView: React.FC = () => {
                 {/* Progress bar */}
                 <div className="mt-4">
                   <div className="flex items-center justify-between text-xs font-mono mb-1">
-                    <span className="text-[#8f8f8f]">Implementation Progress</span>
+                    <span className="text-[#52525b]">Implementation Progress</span>
                     <span className="font-bold text-[#171717]">{feat.progress}%</span>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[#ebebeb] overflow-hidden">
@@ -136,7 +136,7 @@ export const FeaturesView: React.FC = () => {
               </div>
 
               <div className="mt-6 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-xs font-mono">
-                <div className="text-[#8f8f8f]">
+                <div className="text-[#52525b]">
                   Owner: <span className="text-[#171717] font-medium">{feat.owner}</span> • Target: <span className="text-[#171717] font-medium">{feat.targetVersion}</span>
                 </div>
                 <button

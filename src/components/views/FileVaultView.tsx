@@ -89,7 +89,7 @@ export const FileVaultView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <FolderOpen className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Project Asset Vault
             </h1>
           </div>
@@ -151,7 +151,7 @@ export const FileVaultView: React.FC = () => {
                     {file.contentType.split('/')[1]?.toUpperCase() || 'FILE'}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-[#8f8f8f]">
+                <span className="font-mono text-xs text-[#52525b]">
                   {(file.sizeBytes / 1024).toFixed(1)} KB
                 </span>
               </div>
@@ -160,7 +160,7 @@ export const FileVaultView: React.FC = () => {
                 {file.name}
               </h3>
 
-              <div className="mt-3 space-y-1.5 text-xs font-mono text-[#8f8f8f]">
+              <div className="mt-3 space-y-1.5 text-xs font-mono text-[#52525b]">
                 <div>Uploaded By: <span className="text-[#171717] font-medium">{file.uploadedBy}</span></div>
                 <div>Status: <span className="text-[#047857] font-medium">Ready (Firebase Storage)</span></div>
               </div>
@@ -199,7 +199,7 @@ export const FileVaultView: React.FC = () => {
                     {file.fileType}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-[#8f8f8f]">
+                <span className="font-mono text-xs text-[#52525b]">
                   {(file.sizeBytes / 1024).toFixed(1)} KB
                 </span>
               </div>
@@ -208,7 +208,7 @@ export const FileVaultView: React.FC = () => {
                 {file.fileName}
               </h3>
 
-              <div className="mt-3 space-y-1.5 text-xs font-mono text-[#8f8f8f]">
+              <div className="mt-3 space-y-1.5 text-xs font-mono text-[#52525b]">
                 <div>Associated: <span className="text-[#171717] font-medium">{file.associatedFeature}</span></div>
                 <div>Uploaded By: <span className="text-[#171717] font-medium">{file.uploadedBy}</span> • {file.uploadedAt}</div>
               </div>

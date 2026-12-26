@@ -140,7 +140,7 @@ export const AIMessageBubble: React.FC<Props> = ({ message, onSuggestedClick, is
                   title={`Go to ${source.title}`}
                 >
                   <span className="text-xs">{SOURCE_ICONS[source.type] || '📎'}</span>
-                  <span className="font-mono text-[11px] font-bold text-[#FF6039]">[{source.type}]</span>
+                  <span className="font-mono text-[11px] font-semibold text-[#C2410C]">[{source.type}]</span>
                   <span className="truncate max-w-[130px]">{source.title}</span>
                 </button>
               ))}
@@ -168,7 +168,7 @@ export const AIMessageBubble: React.FC<Props> = ({ message, onSuggestedClick, is
 
         {/* Token info (compact) */}
         {message.metadata?.model && (
-          <div className="flex items-center gap-2 px-1 text-[10px] text-[#a1a1aa] font-mono">
+          <div className="flex items-center gap-2 px-1 text-[11px] text-[#52525b] font-mono tabular-nums">
             <span>{message.metadata.model}</span>
             {message.metadata.inputTokens && (
               <span>↑{message.metadata.inputTokens}</span>

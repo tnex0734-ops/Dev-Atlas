@@ -1,11 +1,18 @@
 // domain types
 
 
-export type RoleType = 'all' | 'pm' | 'designer' | 'dev' | 'qa' | 'ops' | 'memory';
+export type RoleType = 'all' | 'pm' | 'designer' | 'dev' | 'qa' | 'ops' | 'memory' | 'hr';
 
 export type NavSection =
-  // 1. Workspace & Executive Intelligence
-  | 'overview'
+  // Consolidated Primary Destinations (7 Core Surfaces)
+  | 'overview' // Home (All overview preserved + role-adaptive lens)
+  | 'projects' // Unified Projects hub
+  | 'memory' // Unified Memory hub (Meetings, Timeline, Decisions, Second Brain, Context & Docs)
+  | 'knowledge-graph' // Codebase Knowledge Graph (Graphify adapter)
+  | 'engineering-intel' // Unified Incident Intelligence (QA, Security, Incidents, Releases)
+  | 'sources' // Consolidated Sources & Connectors hub
+  | 'all-capabilities' // Full directory of all legacy pages & routes
+  // 1. Workspace & Executive Intelligence (Legacy routes preserved)
   | 'product-health'
   | 'roadmap'
   | 'meetings'
@@ -17,6 +24,7 @@ export type NavSection =
   | 'user-issues'
   | 'feature-requests'
   | 'insights'
+  | 'competitors'
   // 4. UX Research & User Patterns
   | 'research'
   | 'findings'
@@ -47,7 +55,14 @@ export type NavSection =
   | 'decisions'
   | 'project-memory'
   // 10. Team Connectors & Data Ingestion
-  | 'connectors';
+  | 'connectors'
+  // 11. Isolated HR Workspace (Separately Permissioned)
+  | 'hr-jobs'
+  | 'hr-intake'
+  | 'hr-candidates'
+  | 'hr-vault'
+  | 'hr-communications'
+  | 'hr-audit';
 
 export type SentimentType = 'positive' | 'neutral' | 'negative';
 export type PlatformType = 'Android' | 'iOS' | 'Mobile' | 'Web' | 'Cross-Platform' | 'Backend / Cloud';
@@ -475,22 +490,200 @@ export interface ProjectDecision {
 }
 
 // ==========================================
-// Meetings & Discussions Memory
+// Meetings & Discussions Memory (+ Meeting Intelligence)
 // ==========================================
+export type MeetingType =
+  | 'Sprint Sync'
+  | 'Architecture Review'
+  | 'Design Review'
+  | 'Product Planning'
+  | 'QA & Triage'
+  | 'Incident Postmortem'
+  | 'Stakeholder Sync'
+  | 'General';
+
+export type MeetingProcessingStatus =
+  | 'Draft'
+  | 'Pending Analysis'
+  | 'Processing'
+  | 'Analyzed'
+  | 'Needs Review'
+  | 'Failed';
+
+export interface MeetingParticipant {
+  name: string;
+  role: string;
+  affiliation?: string;
+  speakerId?: string;
+  isInferred?: boolean;
+  avatar?: string;
+}
+
+export interface TranscriptSegment {
+  id: string;
+  speakerId: string;
+  speakerName: string;
+  speakerRole?: string;
+  speakerAffiliation?: string;
+  timestamp: string;
+  timestampSeconds: number | null;
+  topic?: string;
+  stance?: string;
+  content: string;
+  isHighlighted?: boolean;
+  highlightReason?: 'Decision' | 'Proposal' | 'Action Item' | 'Concern' | 'Question' | 'Unresolved';
+  speakerConfidence?: 'explicit' | 'inferred' | 'unknown';
+  linkedInsightIds?: string[];
+}
+
+export interface MeetingTranscriptSource {
+  inputMethod: 'manual' | 'pasted' | 'file-upload' | 'connector-import' | 'demo';
+  fileName?: string;
+  platform?: string;
+  importedAt: string;
+  rawText: string;
+  speakerLabelsRetained: boolean;
+  diarizationAvailable: boolean;
+  audioTranscriptionNote?: string;
+}
+
+export interface MeetingDecisionItem {
+  id: string;
+  title?: string;
+  text: string;
+  whySelected?: string;
+  supportingDiscussion?: string;
+  peopleInvolved?: string[];
+  timestamp?: string;
+  sourceSegmentIds?: string[];
+  decisionStatus?: 'confirmed' | 'proposed' | 'unresolved';
+  outcomeState?: 'Decided' | 'Deferred' | 'No Decision';
+  type?: 'technical' | 'verbal';
+  linkedDecisionId?: string;
+  linkedDecisionCode?: string;
+  evidenceQuote?: string;
+  humanEdited?: boolean;
+}
+
 export interface MeetingActionItem {
   id: string;
   text: string;
   owner: string;
+  ownerExplicit?: boolean;
   role?: string;
+  dueDate?: string;
+  priority?: 'P0' | 'P1' | 'P2';
+  category?: 'assigned' | 'suggested' | 'unassigned' | 'needs-clarification';
+  status?: 'open' | 'in-progress' | 'done' | 'blocked';
   done: boolean;
+  timestamp?: string;
+  sourceSegmentIds?: string[];
+  evidenceQuote?: string;
   linkedTaskId?: string;
   linkedTaskCode?: string;
+  humanEdited?: boolean;
 }
 
 export interface MeetingDiscussionPoint {
   topic: string;
   summary: string;
   speaker?: string;
+  timestamp?: string;
+  sourceSegmentIds?: string[];
+}
+
+export interface MeetingTopicSummary {
+  id: string;
+  topic: string;
+  summary: string;
+  keyDevelopments: string[];
+  problemsRaised: string[];
+  proposedSolutions: string[];
+  differentOpinions: string[];
+  agreements: string[];
+  disagreements: string[];
+  outcome: string;
+  speakers: string[];
+  startTimestamp?: string;
+  endTimestamp?: string;
+  sourceSegmentIds: string[];
+}
+
+export interface SpeakerContributionSummary {
+  speakerId: string;
+  speakerName: string;
+  speakerRole?: string;
+  segmentCount: number;
+  wordCount: number;
+  sharePercent: number;
+  discussed: string[];
+  suggestions: string[];
+  concerns: string[];
+  supportedDecisions: string[];
+  acceptedResponsibilities: string[];
+  sourceSegmentIds: string[];
+  timestamps: string[];
+}
+
+export interface MeetingUnresolvedItem {
+  id: string;
+  kind: 'question' | 'follow-up' | 'dependency' | 'risk' | 'blocker' | 'conflict' | 'pending-approval';
+  text: string;
+  raisedBy?: string;
+  timestamp?: string;
+  sourceSegmentIds: string[];
+}
+
+export interface MeetingNextStep {
+  id: string;
+  text: string;
+  kind: 'confirmed-commitment' | 'ai-suggestion';
+  owner?: string;
+  dueDate?: string;
+  timestamp?: string;
+  sourceSegmentIds: string[];
+}
+
+export interface MeetingPipelineStage {
+  stage: string;
+  status: 'completed' | 'warning' | 'skipped';
+  detail: string;
+}
+
+export interface MeetingIntelligenceReport {
+  generatedAt: string;
+  executionMode: 'deterministic-local' | 'live-llm' | 'hybrid-fallback';
+  providerLabel: string;
+  modelUsed?: string;
+  externalTransferPerformed: boolean;
+  pipelineStages: MeetingPipelineStage[];
+  warnings: string[];
+  evidenceStatus: 'sufficient' | 'partial' | 'insufficient';
+  executiveSummary: {
+    purpose: string;
+    whatWasDiscussed: string;
+    majorOutcomes: string[];
+    purposeAchieved: 'yes' | 'partially' | 'unclear' | 'no';
+    purposeNote: string;
+    overviewParagraph: string;
+  };
+  whatHappened: {
+    overview: string;
+    topics: MeetingTopicSummary[];
+    problemsRaised: string[];
+    proposedSolutions: string[];
+    differentOpinions: string[];
+    agreements: string[];
+    disagreements: string[];
+    finalOutcomes: string[];
+  };
+  speakerContributions: SpeakerContributionSummary[];
+  unresolvedItems: MeetingUnresolvedItem[];
+  risksAndBlockers: MeetingUnresolvedItem[];
+  nextSteps: MeetingNextStep[];
+  humanReviewed?: boolean;
+  humanReviewedAt?: string;
+  humanEditedFields?: string[];
 }
 
 export interface ProjectMeeting {
@@ -498,26 +691,37 @@ export interface ProjectMeeting {
   meetingCode: string; // e.g. 'MTG-024'
   title: string;
   date: string;
+  time?: string;
+  description?: string;
   durationMinutes: number;
-  attendees: Array<{
-    name: string;
-    role: string;
-    avatar?: string;
-  }>;
+  meetingType?: MeetingType;
+  projectOrTeam?: string;
+  workspaceId?: string;
+  attendees: MeetingParticipant[];
   summary: string;
   discussionPoints: MeetingDiscussionPoint[];
-  decisions: Array<{
-    id: string;
-    text: string;
-    type?: 'technical' | 'verbal';
-    linkedDecisionId?: string;
-    linkedDecisionCode?: string;
-  }>;
+  decisions: MeetingDecisionItem[];
   actionItems: MeetingActionItem[];
   unresolvedQuestions: string[];
   status: 'Completed' | 'Action Required' | 'Follow-up Scheduled';
+  processingStatus?: MeetingProcessingStatus;
+  processingError?: string;
   roleTag: RoleType;
+  roles?: RoleType[];
   relatedFeature?: string;
+  outcomes?: {
+    agreedPoints: string[];
+    concernsRaised: string[];
+    resolvedDisagreements: string[];
+    unresolvedQuestions: string[];
+  };
+  transcriptSource?: MeetingTranscriptSource;
+  transcriptSegments?: TranscriptSegment[];
+  intelligenceReport?: MeetingIntelligenceReport;
+  isDemoData?: boolean;
+  demoLabel?: string;
+  provenanceLabel?: string;
+  updatedAt?: string;
 }
 
 // Security findings & scans

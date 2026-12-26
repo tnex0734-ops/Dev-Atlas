@@ -56,7 +56,7 @@ export const BugTrackerView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-[#ee0000]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Bug Tracker & Visual Regressions
             </h1>
           </div>
@@ -83,7 +83,7 @@ export const BugTrackerView: React.FC = () => {
             className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${
               filterSeverity === s
                 ? 'bg-[#171717] text-white font-medium shadow-sm'
-                : 'bg-white text-[#8f8f8f] hover:text-[#171717] border border-[#ebebeb]'
+                : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
             }`}
           >
             {s}
@@ -131,15 +131,15 @@ export const BugTrackerView: React.FC = () => {
                   {bug.title}
                 </h3>
 
-                <p className="text-xs font-mono text-[#8f8f8f]">
+                <p className="text-xs font-mono text-[#52525b]">
                   Feature: <span className="text-[#171717] font-medium">{bug.relatedFeature}</span> • Version: <span className="text-[#171717] font-medium">{bug.originVersion}</span> • Reporter: {bug.reporter}
                 </p>
               </div>
 
-              <div className="text-left md:text-right font-mono text-xs text-[#8f8f8f] shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-[#f2f2f2]">
+              <div className="text-left md:text-right font-mono text-xs text-[#52525b] shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-[#f2f2f2]">
                 <span>Assignee: </span>
                 <strong className="text-[#171717] block text-sm">{bug.assignee}</strong>
-                <span className="text-[10px] text-[#8f8f8f] block mt-1">{bug.detectedAt}</span>
+                <span className="text-[10px] text-[#52525b] block mt-1">{bug.detectedAt}</span>
               </div>
             </div>
           );
@@ -155,7 +155,7 @@ export const BugTrackerView: React.FC = () => {
       >
         <form onSubmit={handleCreateBug} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Bug Title / Failure Summary
             </label>
             <input
@@ -170,7 +170,7 @@ export const BugTrackerView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Severity Level
               </label>
               <select
@@ -185,7 +185,7 @@ export const BugTrackerView: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Related Feature Area
               </label>
               <input
@@ -211,7 +211,7 @@ export const BugTrackerView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Assignee Engineer
             </label>
             <input

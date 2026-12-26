@@ -347,6 +347,12 @@ export function getContextForRole(role: RoleType, data: ProjectData): ContextRes
       }
       break;
     }
+
+    case 'hr': {
+      sections.push(`\nISOLATED HR SCOPE NOTICE:`);
+      sections.push(`  Candidate PII, resume contents, and private documents are excluded from general AI Context & Project Memory by design.`);
+      return { contextText: sections.join('\n'), sources: [] };
+    }
   }
 
   // Memory events (always include recent ones)

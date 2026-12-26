@@ -79,15 +79,16 @@ export const RecordRationaleModal: React.FC<RecordRationaleModalProps> = ({
               <BrainCircuit className="h-4 w-4 text-[#fb923c]" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[#171717]">Log Change Rationale</h3>
-              <p className="text-xs text-[#71717a]">
+              <h3 className="type-card-title text-base font-semibold text-[#161616]">Log Change Rationale</h3>
+              <p className="text-xs text-[#52525b]">
                 Document why a decision was made and preserve institutional memory across roles
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-[6px] text-[#71717a] hover:text-[#171717] hover:bg-[#f4f4f5]"
+            aria-label="Close modal"
+            className="p-1 rounded-[6px] text-[#52525b] hover:text-[#161616] hover:bg-[#f4f4f5]"
           >
             <X className="h-4 w-4" />
           </button>

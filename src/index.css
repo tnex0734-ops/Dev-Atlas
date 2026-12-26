@@ -4,36 +4,83 @@
 
 @layer base {
   :root {
+    /* DevAtlas Brand & Accessible Surface Palette (WCAG AA on #FAF7F2 and #FFFFFF) */
     --color-primary: #FF6039;
     --color-primary-hover: #E54D26;
+    --color-primary-text: #C2410C;
     --color-primary-subtle: #FFF0EC;
     --color-dark: #161616;
     --color-dark-surface: #1F1F1F;
     --text-primary: #18181b;
-    --text-secondary: #52525b; /* High contrast secondary */
-    --text-muted: #71717a;     /* Accessible muted text */
+    --text-secondary: #3f3f46; /* >= 7.0:1 on white / cream */
+    --text-muted: #52525b;     /* >= 5.7:1 on white / cream */
     --border-subtle: #EBE5DC;
-    --border-card: #EBE5DC;
+    --border-card: #E4DDD2;
     --bg-page: #FAF7F2;
     --bg-card: #FFFFFF;
+
+    /* Central Typography Tokens: EB Garamond (400 display) + Figtree (400-700 interface) */
+    --font-display: "EB Garamond", Georgia, serif;
+    --font-ui: "Figtree", system-ui, sans-serif;
+    --font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --text-display: clamp(3.5rem, 9vw, 7.5rem);
+    --text-heading-lg: clamp(2.5rem, 5.5vw, 4rem);
+    --text-heading: clamp(2.25rem, 4vw, 3rem);
+    --text-heading-sm: 2rem;
+    --text-subheading: 1.5rem;
+    --text-body-lg: 1.25rem;
+    --text-body: 1rem;
+    --text-caption: 0.875rem;
+
+    --leading-display: 0.85;
+    --leading-heading-lg: 0.95;
+    --leading-heading: 0.95;
+    --leading-heading-sm: 1.3;
+    --leading-body: 1.3;
+
+    --tracking-display: -0.03em;
+    --tracking-heading-lg: -0.03em;
+    --tracking-heading-sm: -0.03em;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
   }
 
   body {
     @apply bg-[#FAF7F2] text-[#18181b] antialiased;
-    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', Helvetica, Arial, sans-serif;
-    color: #18181b;
-    background-color: #FAF7F2;
+    font-family: var(--font-ui);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--text-primary);
+    background-color: var(--bg-page);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Global Keyboard Accessibility: High-contrast focus rings with orange accent */
-  *:focus-visible {
-    @apply outline-none ring-2 ring-[#FF6039] ring-offset-2 ring-offset-white;
+  /* Prevent faux-bold synthesis whenever display serif is rendered */
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 400 !important;
+    font-synthesis-weight: none;
   }
 
-  /* Accessible smooth scrollbars */
+  code,
+  pre,
+  kbd,
+  samp,
+  .font-mono {
+    font-family: var(--font-code);
+  }
+
+  /* Keyboard Accessibility: High-contrast visible focus rings */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-[#C2410C] ring-offset-2 ring-offset-white;
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -44,7 +91,7 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #d4d4d8;
+    background: #d4cfc5;
     border-radius: 9999px;
   }
 
@@ -52,9 +99,10 @@
     background: #a1a1aa;
   }
 
-  /* Anti-slop: Honor prefers-reduced-motion for all UI transitions */
   @media (prefers-reduced-motion: reduce) {
-    *, ::before, ::after {
+    *,
+    ::before,
+    ::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -63,52 +111,180 @@
   }
 }
 
+@layer components {
+  /* Central Semantic Typography Classes */
+  .type-display {
+    font-family: var(--font-display);
+    font-weight: 400 !important;
+    font-synthesis-weight: none;
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    letter-spacing: var(--tracking-display);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .type-heading-lg {
+    font-family: var(--font-display);
+    font-weight: 400 !important;
+    font-synthesis-weight: none;
+    font-size: var(--text-heading-lg);
+    line-height: var(--leading-heading-lg);
+    letter-spacing: var(--tracking-heading-lg);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .type-heading-lg-editorial {
+    font-family: var(--font-display);
+    font-weight: 400 !important;
+    font-synthesis-weight: none;
+    font-size: var(--text-heading-lg);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-heading-lg);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  /* Workspace page title: 32px mobile -> 36-40px tablet -> 44-48px desktop */
+  .type-page-title {
+    font-family: var(--font-display);
+    font-weight: 400 !important;
+    font-synthesis-weight: none;
+    font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  /* Major section heading & editorial/action card headline (28px -> 32px EB Garamond 400) */
+  .type-section-title,
+  .type-editorial-card-title {
+    font-family: var(--font-display);
+    font-weight: 400 !important;
+    font-synthesis-weight: none;
+    font-size: clamp(1.625rem, 1.35rem + 0.8vw, var(--text-heading-sm));
+    line-height: 1.18;
+    letter-spacing: var(--tracking-heading-sm);
+    color: var(--text-primary);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .type-subheading {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    font-size: var(--text-subheading);
+    line-height: var(--leading-body);
+    letter-spacing: 0;
+    color: var(--text-primary);
+  }
+
+  .type-card-title {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+    line-height: var(--leading-body);
+    letter-spacing: 0;
+    color: var(--text-primary);
+  }
+
+  .type-body-lg {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    font-size: var(--text-body-lg);
+    line-height: var(--leading-body);
+    letter-spacing: 0;
+  }
+
+  .type-body {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    letter-spacing: 0;
+  }
+
+  .type-nav {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  .type-caption {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    font-size: var(--text-caption);
+    line-height: var(--leading-body);
+    letter-spacing: 0;
+  }
+
+  .type-label {
+    font-family: var(--font-ui);
+    font-weight: 500;
+    font-size: var(--text-caption);
+    line-height: 1.15;
+    letter-spacing: 0.03em;
+  }
+
+  .type-button {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+}
+
 @layer utilities {
-  /* Card Levels (VDS 3-Tier Hierarchy with Creme Harmony) */
+  /* Refined surface hierarchy — cleaner, quieter borders, minimal elevation */
   .card-level-1 {
-    @apply rounded-[14px] border border-[#EBE5DC] bg-white p-5 shadow-[0px_2px_4px_rgba(0,0,0,0.02)] transition-all duration-200 hover:border-[#FF6039]/50 hover:shadow-[0px_8px_24px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 cursor-pointer;
+    @apply rounded-xl border border-[#E4DDD2] bg-white p-5 transition-colors duration-150 hover:border-[#C2410C]/40;
   }
 
   .card-level-2 {
-    @apply rounded-[14px] border border-[#FF6039]/40 bg-[#FFF9F6] p-5 shadow-[0px_2px_8px_rgba(255,96,57,0.06)] ring-1 ring-[#FF6039]/20 transition-all duration-200 hover:shadow-[0px_8px_20px_rgba(255,96,57,0.10)] hover:-translate-y-0.5 cursor-pointer;
+    @apply rounded-xl border border-[#FFD6CC] bg-[#FFF9F6] p-5 transition-colors duration-150;
   }
 
   .card-level-3 {
-    @apply rounded-[18px] border border-[#2e2e2e] bg-[#161616] text-white p-6 sm:p-8 shadow-[0px_8px_32px_rgba(0,0,0,0.25)] relative overflow-hidden transition-all duration-200 hover:shadow-[0px_12px_36px_rgba(0,0,0,0.3)];
+    @apply rounded-2xl border border-[#2e2e2e] bg-[#161616] text-white p-6 sm:p-8 relative overflow-hidden;
   }
 
-  /* Primary Orange Action Button (#161616 on #FF6039 for WCAG contrast compliance) */
+  /* Primary Action Button (#161616 ink on #FF6039 for strong WCAG AA contrast) */
   .btn-primary-orange {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#FF6039] hover:bg-[#E54D26] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#161616] hover:shadow-[0px_4px_16px_rgba(255,96,57,0.25)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer touch-target;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF6039] hover:bg-[#E54D26] px-4 py-2 text-sm font-semibold text-[#161616] leading-none active:scale-[0.99] transition-colors cursor-pointer touch-target;
+    font-family: var(--font-ui);
   }
 
-  /* Dark Secondary Action Button */
+  /* Secondary Action Button */
   .btn-secondary-dark {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#EBE5DC] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#18181b] hover:bg-[#FAF7F2] hover:border-[#FF6039]/50 hover:text-[#FF6039] active:scale-[0.98] transition-all touch-target cursor-pointer shadow-sm;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#E4DDD2] bg-white px-3.5 py-2 text-sm font-semibold text-[#18181b] leading-none hover:bg-[#FAF7F2] hover:border-[#18181b]/40 active:scale-[0.99] transition-colors touch-target cursor-pointer;
+    font-family: var(--font-ui);
   }
 
-  /* High-contrast accessible text helper classes */
   .text-accessible-secondary {
-    color: #4b5563 !important;
+    color: #3f3f46 !important;
   }
-  
+
   .text-accessible-muted {
-    color: #525252 !important;
+    color: #52525b !important;
   }
 
-  /* Touch target accessibility helper */
   .touch-target {
-    min-height: 40px;
-    min-width: 40px;
+    min-height: 36px;
+    min-width: 36px;
   }
 
-  /* AI Studio animations */
   .ai-slide-in {
-    animation: aiSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: aiSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   .ai-fade-in {
-    animation: aiFadeIn 0.2s ease-out forwards;
+    animation: aiFadeIn 0.15s ease-out forwards;
   }
 }
 
@@ -129,4 +305,3 @@
     opacity: 1;
   }
 }
-

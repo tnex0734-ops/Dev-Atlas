@@ -27,7 +27,7 @@ export const InsightsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <BrainCircuit className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Strategic AI Insights
             </h1>
           </div>
@@ -38,6 +38,14 @@ export const InsightsView: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <StatusBadge label="Predictive Synthesis Engine" variant="neutral" dot />
+          <button
+            type="button"
+            onClick={() => setActiveSection('competitors')}
+            className="btn-primary-orange text-xs py-1.5 px-3"
+          >
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Open Competitor Intelligence</span>
+          </button>
         </div>
       </div>
 
@@ -58,7 +66,7 @@ export const InsightsView: React.FC = () => {
                     {insight.category}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-[#8f8f8f]">{insight.date}</span>
+                <span className="font-mono text-xs text-[#52525b]">{insight.date}</span>
               </div>
 
               <h3 className="mt-4 font-sans font-semibold text-lg text-[#171717] leading-snug">
@@ -72,18 +80,18 @@ export const InsightsView: React.FC = () => {
               {/* Impact & Confidence Scores */}
               <div className="mt-5 grid grid-cols-2 gap-3 font-mono text-xs">
                 <div className="p-2.5 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                  <span className="text-[#8f8f8f] block text-[10px]">IMPACT POTENTIAL</span>
+                  <span className="text-[#52525b] block text-[10px]">IMPACT POTENTIAL</span>
                   <span className="text-[#171717] font-bold text-sm">{insight.impactScore}/100</span>
                 </div>
                 <div className="p-2.5 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                  <span className="text-[#8f8f8f] block text-[10px]">AI CONFIDENCE</span>
+                  <span className="text-[#52525b] block text-[10px]">AI CONFIDENCE</span>
                   <span className="text-[#047857] font-bold text-sm">{insight.confidence}%</span>
                 </div>
               </div>
             </div>
 
             <div className="mt-6 pt-4 border-t border-[#f2f2f2]">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#8f8f8f] block mb-1 font-semibold">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#52525b] block mb-1 font-semibold">
                 Recommended Initiative:
               </span>
               <p className="text-xs text-[#171717] font-medium">

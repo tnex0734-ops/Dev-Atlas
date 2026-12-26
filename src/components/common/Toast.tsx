@@ -20,13 +20,29 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
+            role="status"
             className="pointer-events-auto flex items-center gap-3 rounded-[8px] border border-[#ebebeb] bg-white px-4 py-3 shadow-[0px_4px_12px_rgba(0,0,0,0.08)] transition-all duration-150 animate-fade-in"
           >
             {icons[toast.type]}
-            <p className="text-xs font-medium text-[#171717] max-w-xs">{toast.text}</p>
+            <p className="text-xs font-medium text-[#18181b] max-w-xs">{toast.text}</p>
+            {toast.action && (
+              <button
+                type="button"
+                aria-label={`${toast.action.label}: ${toast.text}`}
+                onClick={() => {
+                  toast.action?.onClick();
+                  removeToast(toast.id);
+                }}
+                className="ml-1 rounded-md bg-[#18181b] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#3f3f46] transition-colors cursor-pointer shrink-0"
+              >
+                {toast.action.label}
+              </button>
+            )}
             <button
+              type="button"
+              aria-label="Dismiss notification"
               onClick={() => removeToast(toast.id)}
-              className="ml-2 text-[#8f8f8f] hover:text-[#171717] transition-colors"
+              className="ml-1 text-[#52525b] hover:text-[#18181b] transition-colors cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>

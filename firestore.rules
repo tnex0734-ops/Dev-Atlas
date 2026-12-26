@@ -20,6 +20,16 @@ service cloud.firestore {
         (request.resource != null && request.resource.data.ownerId == request.auth.uid)
       );
     }
+
+    function hasHRCapability(tenantId, capability) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/orgs/$(tenantId)/hrMembers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/orgs/$(tenantId)/hrMembers/$(request.auth.uid)).data.role == 'hr' &&
+        (
+          !(capability in ['hr.email.send', 'hr.documents.delete']) ||
+          capability in get(/databases/$(database)/documents/orgs/$(tenantId)/hrMembers/$(request.auth.uid)).data.capabilities
+        );
+    }
     
     function getMemberRole(projectId) {
       return get(/databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid)).data.role;
@@ -233,6 +243,60 @@ service cloud.firestore {
       match /githubSyncRuns/{syncRunId} {
         allow read: if isProjectMember(projectId);
         allow write: if isRole(projectId, ['dev', 'ops', 'all']);
+      }
+    }
+
+    // =========================================================================
+    // ISOLATED HR & CANDIDATE PII DOMAIN (Explicitly denies non-HR & 'all' roles)
+    // =========================================================================
+    match /orgs/{tenantId} {
+      allow read, write: if false;
+
+      match /hrMembers/{memberId} {
+        allow read: if isAuthenticated() && request.auth.uid == memberId;
+        allow write: if false; // Managed exclusively via Admin / Cloud Functions
+      }
+
+      match /hrJobs/{jobId} {
+        allow read: if hasHRCapability(tenantId, 'hr.jobs.read');
+        allow create, update: if hasHRCapability(tenantId, 'hr.jobs.manage');
+        allow delete: if false;
+      }
+
+      match /hrCandidates/{candidateId} {
+        allow read: if hasHRCapability(tenantId, 'hr.candidates.read');
+        allow create, update: if hasHRCapability(tenantId, 'hr.candidates.manage');
+        allow delete: if false; // Retain/anonymize through governed deletion workflow
+
+        match /vault/{docId} {
+          allow read: if hasHRCapability(tenantId, 'hr.documents.read');
+          allow create, update: if hasHRCapability(tenantId, 'hr.documents.request');
+          allow delete: if hasHRCapability(tenantId, 'hr.documents.delete');
+        }
+      }
+
+      match /hrAssessments/{assessmentId} {
+        allow read: if hasHRCapability(tenantId, 'hr.candidates.read');
+        allow create, update: if hasHRCapability(tenantId, 'hr.candidates.manage');
+        allow delete: if false;
+      }
+
+      match /hrSecurityFindings/{findingId} {
+        allow read: if hasHRCapability(tenantId, 'hr.candidates.read');
+        allow create, update: if hasHRCapability(tenantId, 'hr.candidates.manage');
+        allow delete: if false;
+      }
+
+      match /hrEmailJobs/{jobId} {
+        allow read: if hasHRCapability(tenantId, 'hr.email.draft');
+        allow create, update: if hasHRCapability(tenantId, 'hr.email.send');
+        allow delete: if false;
+      }
+
+      match /hrAuditEvents/{eventId} {
+        allow read: if hasHRCapability(tenantId, 'hr.audit.read');
+        allow create: if hasHRCapability(tenantId, 'hr.candidates.read');
+        allow update, delete: if false;
       }
     }
   }

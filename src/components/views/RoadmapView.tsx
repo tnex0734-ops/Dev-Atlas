@@ -29,7 +29,7 @@ export const RoadmapView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Milestone className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Strategic Product Roadmap
             </h1>
           </div>
@@ -47,7 +47,7 @@ export const RoadmapView: React.FC = () => {
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
                 selectedQuarter === q
                   ? 'bg-[#171717] text-white font-medium shadow-sm'
-                  : 'text-[#8f8f8f] hover:text-[#171717]'
+                  : 'text-[#52525b] hover:text-[#171717]'
               }`}
             >
               {q}
@@ -88,7 +88,7 @@ export const RoadmapView: React.FC = () => {
                 {/* Progress bar */}
                 <div className="min-w-[200px] text-right">
                   <div className="flex items-center justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[#8f8f8f]">Epic Completion</span>
+                    <span className="text-[#52525b]">Epic Completion</span>
                     <span className="font-bold text-[#171717]">{epic.completionPercent}%</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-[#ebebeb] overflow-hidden">
@@ -108,7 +108,7 @@ export const RoadmapView: React.FC = () => {
 
               {/* Key Deliverables */}
               <div className="mt-5">
-                <span className="text-xs font-mono uppercase tracking-wider font-semibold text-[#8f8f8f] block mb-2">
+                <span className="text-xs font-mono uppercase tracking-wider font-semibold text-[#52525b] block mb-2">
                   Key Milestones & Deliverables:
                 </span>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -126,7 +126,7 @@ export const RoadmapView: React.FC = () => {
 
               {/* Footer */}
               <div className="mt-5 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-xs">
-                <span className="text-[#8f8f8f] font-mono">
+                <span className="text-[#52525b] font-mono">
                   Epic Owner: <span className="text-[#171717] font-semibold">{epic.owner}</span>
                 </span>
                 <button

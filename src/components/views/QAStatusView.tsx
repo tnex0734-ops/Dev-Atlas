@@ -31,7 +31,7 @@ export const QAStatusView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Acceptance Test Matrix
             </h1>
           </div>
@@ -42,7 +42,7 @@ export const QAStatusView: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 rounded-[6px] bg-[#fafafa] px-3.5 py-1.5 border border-[#ebebeb] font-mono text-xs">
-            <span className="text-[#8f8f8f]">Pass Rate:</span>
+            <span className="text-[#52525b]">Pass Rate:</span>
             <span className="font-bold text-[#047857]">{metrics.qaPassRate}%</span>
           </div>
           <button
@@ -64,7 +64,7 @@ export const QAStatusView: React.FC = () => {
             className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${
               filterType === t
                 ? 'bg-[#171717] text-white font-medium shadow-sm'
-                : 'bg-white text-[#8f8f8f] hover:text-[#171717] border border-[#ebebeb]'
+                : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
             }`}
           >
             {t}
@@ -92,7 +92,7 @@ export const QAStatusView: React.FC = () => {
                     <span className="font-mono text-xs font-semibold text-[#171717] bg-[#f5f5f5] px-2 py-0.5 rounded-[4px] border border-[#ebebeb]">
                       {tc.testCode}
                     </span>
-                    <span className="font-mono text-xs text-[#8f8f8f]">
+                    <span className="font-mono text-xs text-[#52525b]">
                       Mapped to {tc.requirementCode} (Criterion #{tc.acceptanceCriteriaIndex + 1})
                     </span>
                     <StatusBadge label={tc.type} variant="neutral" size="sm" />
@@ -118,10 +118,10 @@ export const QAStatusView: React.FC = () => {
 
                 {/* Right controls: Execution details & Pass/Fail Toggle */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0 font-mono text-xs">
-                  <div className="text-[#8f8f8f] text-right sm:text-left">
+                  <div className="text-[#52525b] text-right sm:text-left">
                     <div>Duration: <span className="text-[#171717] font-medium">{tc.durationMs}ms</span></div>
                     <div>Assigned QA: <span className="text-[#171717] font-medium">{tc.assignedQA}</span></div>
-                    <div className="text-[10px] text-[#8f8f8f]">Last Run: {tc.lastRun}</div>
+                    <div className="text-[10px] text-[#52525b]">Last Run: {tc.lastRun}</div>
                   </div>
 
                   <button

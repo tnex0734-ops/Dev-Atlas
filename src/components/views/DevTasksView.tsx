@@ -150,10 +150,10 @@ export const DevTasksView: React.FC = () => {
               size="md"
             />
             <div>
-              <h1 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[#18181b]">
+              <h1 className="type-page-title text-[#18181b]">
                 Developer Tasks & Kanban
               </h1>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#71717a] font-sans">
+              <p className="mt-0.5 text-xs sm:text-sm text-[#52525b] font-sans">
                 Drag and drop cards across columns to update task progress in real time.
               </p>
             </div>
@@ -165,8 +165,8 @@ export const DevTasksView: React.FC = () => {
             onClick={() => setActiveSection('prompts')}
             className="btn-secondary-dark"
           >
-            <Zap className="h-4 w-4 text-[#FF6039]" />
-            <span>Engineering Prompts</span>
+            <Zap className="h-4 w-4 text-[#C2410C]" />
+            <span>Prompt AI (@ Files)</span>
           </button>
           <button
             onClick={() => setNewTaskModalOpen(true)}
@@ -211,7 +211,7 @@ export const DevTasksView: React.FC = () => {
                     {colTasks.length}
                   </span>
                 </div>
-                <span className="text-[11px] text-[#71717a] font-sans font-medium hidden sm:inline">
+                <span className="text-[11px] text-[#52525b] font-sans font-medium hidden sm:inline">
                   Drag here
                 </span>
               </div>
@@ -222,14 +222,14 @@ export const DevTasksView: React.FC = () => {
                   <div
                     className={`h-36 border-2 border-dashed rounded-xl flex flex-col items-center justify-center text-center p-4 transition-colors ${
                       isOver
-                        ? 'border-[#FF6039] bg-[#FFF0EC]/50 text-[#FF6039]'
-                        : 'border-[#EBE5DC] text-[#a1a1aa]'
+                        ? 'border-[#FF6039] bg-[#FFF0EC]/50 text-[#C2410C]'
+                        : 'border-[#EBE5DC] text-[#52525b]'
                     }`}
                   >
                     <span className="text-xs font-sans font-medium">
                       {isOver ? 'Drop card here' : `No tasks in ${col.label}`}
                     </span>
-                    <span className="text-[10px] text-[#a1a1aa] mt-1 font-sans">
+                    <span className="text-[10px] text-[#52525b] mt-1 font-sans">
                       Drag another card into this column
                     </span>
                   </div>
@@ -250,7 +250,7 @@ export const DevTasksView: React.FC = () => {
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="text-[#a1a1aa] group-hover:text-[#FF6039] transition-colors">
+                            <span className="text-[#52525b] group-hover:text-[#FF6039] transition-colors">
                               <GripVertical className="h-3.5 w-3.5" />
                             </span>
                             <span className="font-sans text-xs font-bold text-[#18181b] bg-[#FAF7F2] px-2 py-0.5 rounded-md border border-[#EBE5DC]">
@@ -263,7 +263,7 @@ export const DevTasksView: React.FC = () => {
                               dot={true}
                             />
                             {task.relatedDecisionCode && (
-                              <span className="font-mono text-[10px] font-bold text-[#FF6039] bg-[#FFF0EC] px-1.5 py-0.5 rounded border border-[#FFD6CC]">
+                              <span className="font-mono text-[10px] font-semibold text-[#C2410C] bg-[#FFF0EC] px-1.5 py-0.5 rounded border border-[#FFD6CC]">
                                 {task.relatedDecisionCode}
                               </span>
                             )}
@@ -329,7 +329,7 @@ export const DevTasksView: React.FC = () => {
                                 updateTaskStatus(task.id, prevStatus[task.status]);
                                 showToast(`Moved back to ${prevStatus[task.status]}`, 'info');
                               }}
-                              className="text-[10px] font-sans font-medium text-[#71717a] hover:text-[#18181b] px-2 py-0.5 rounded hover:bg-[#FAF7F2] cursor-pointer"
+                              className="text-[10px] font-sans font-medium text-[#52525b] hover:text-[#18181b] px-2 py-0.5 rounded hover:bg-[#FAF7F2] cursor-pointer"
                             >
                               ← Move back
                             </button>
@@ -360,7 +360,7 @@ export const DevTasksView: React.FC = () => {
                                 deleteDevTask(task.id);
                               }
                             }}
-                            className="text-[10px] font-sans font-medium text-[#a1a1aa] hover:text-red-600 px-1.5 py-0.5 rounded hover:bg-red-50 cursor-pointer ml-auto"
+                            className="text-[10px] font-sans font-medium text-[#52525b] hover:text-red-600 px-1.5 py-0.5 rounded hover:bg-red-50 cursor-pointer ml-auto"
                             title="Delete task"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -394,7 +394,7 @@ export const DevTasksView: React.FC = () => {
                   dot={true}
                 />
               </div>
-              <span className="text-xs text-[#71717a]">
+              <span className="text-xs text-[#52525b]">
                 Assigned to: <strong className="text-[#18181b]">{selectedTaskForModal.assignee.name}</strong>
               </span>
             </div>
@@ -402,7 +402,7 @@ export const DevTasksView: React.FC = () => {
             {/* Why Am I Doing This? (Project Memory Rationale) */}
             {selectedTaskForModal.whyItExists && (
               <div className="rounded-xl bg-[#FFF8F5] border border-[#FFD6CC] p-4 space-y-1.5">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#FF6039] flex items-center gap-1.5">
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#C2410C] flex items-center gap-1.5">
                   <BrainCircuit className="h-3.5 w-3.5" />
                   Why am I doing this? (Rationale Chain)
                 </span>
@@ -416,7 +416,7 @@ export const DevTasksView: React.FC = () => {
                         setSelectedTaskForModal(null);
                         setActiveSection('decisions');
                       }}
-                      className="inline-flex items-center gap-1 font-bold text-[#FF6039] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#C2410C] hover:underline cursor-pointer"
                     >
                       <span>Related Decision: {selectedTaskForModal.relatedDecisionCode}</span>
                       <ChevronRight className="h-3 w-3" />
@@ -428,7 +428,7 @@ export const DevTasksView: React.FC = () => {
                         setSelectedTaskForModal(null);
                         setActiveSection('meetings');
                       }}
-                      className="inline-flex items-center gap-1 font-medium text-[#71717a] hover:text-[#18181b] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 font-medium text-[#52525b] hover:text-[#18181b] hover:underline cursor-pointer"
                     >
                       <span>Originating Sync: {selectedTaskForModal.relatedMeetingTitle}</span>
                       <ChevronRight className="h-3 w-3" />
@@ -439,7 +439,7 @@ export const DevTasksView: React.FC = () => {
             )}
 
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#71717a] block mb-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#52525b] block mb-1">
                 Context & Requirements:
               </span>
               <p className="text-xs sm:text-sm text-[#3f3f46] leading-relaxed bg-[#FAF7F2] p-4 rounded-xl border border-[#EBE5DC]">
@@ -449,7 +449,7 @@ export const DevTasksView: React.FC = () => {
 
             {selectedTaskForModal.branch && (
               <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EBE5DC] flex items-center justify-between text-xs font-sans">
-                <span className="text-[#71717a]">Git Branch:</span>
+                <span className="text-[#52525b]">Git Branch:</span>
                 <span className="text-sky-700 font-semibold flex items-center gap-1.5">
                   <GitBranch className="h-4 w-4" />
                   {selectedTaskForModal.branch}
@@ -492,7 +492,7 @@ export const DevTasksView: React.FC = () => {
       >
         <form onSubmit={handleCreateTask} className="space-y-4 font-sans">
           <div>
-            <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
               Task Title
             </label>
             <input
@@ -507,7 +507,7 @@ export const DevTasksView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 Priority
               </label>
               <select
@@ -523,7 +523,7 @@ export const DevTasksView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 Tech Stack
               </label>
               <input
@@ -537,7 +537,7 @@ export const DevTasksView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#71717a] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
               Context & Notes
             </label>
             <textarea

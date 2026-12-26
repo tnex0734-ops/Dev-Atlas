@@ -81,6 +81,10 @@ import {
   initialMemoryEvents,
   initialMeetings,
 } from '../data/initialSeedData';
+import {
+  buildDemoLivingDocsMeeting,
+  DEMO_LIVING_DOCS_MEETING_ID,
+} from '../data/livingDocsDemoData';
 import { securityService } from '../security/services/securityService';
 import { evaluateSecurityGate } from '../security/services/securityGate';
 import { calculateSecurityMetrics } from '../security/services/securityMetrics';
@@ -90,11 +94,23 @@ import { meetingRepository } from '../services/repositories/meetingRepository';
 import { decisionRepository } from '../services/repositories/decisionRepository';
 import { memoryRepository } from '../services/repositories/memoryRepository';
 import { projectRepository } from '../services/repositories/projectRepository';
+import {
+  getRoleNavigationConfig,
+  isSectionAllowedForRole,
+  resolveSectionForRole,
+  ROUTE_REGISTRY,
+} from '../services/routeRegistry';
+
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 
 interface ToastInfo {
   id: string;
   text: string;
   type: 'success' | 'info' | 'error' | 'amber';
+  action?: ToastAction;
 }
 
 export interface WorkspaceInitialData {
@@ -152,6 +168,8 @@ interface ProjectContextType {
   selectRole: (role: RoleType) => void;
   activeSection: NavSection;
   setActiveSection: (section: NavSection) => void;
+  roleViewNotice: string | null;
+  dismissRoleViewNotice: () => void;
   isSidebarOpen: boolean;
   setSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
   toggleSidebar: () => void;
@@ -160,7 +178,7 @@ interface ProjectContextType {
   isCommandPaletteOpen: boolean;
   setCommandPaletteOpen: (open: boolean) => void;
   toasts: ToastInfo[];
-  showToast: (text: string, type?: ToastInfo['type']) => void;
+  showToast: (text: string, type?: ToastInfo['type'], action?: ToastAction) => void;
   removeToast: (id: string) => void;
 
   metrics: ProjectMetrics;
@@ -225,7 +243,8 @@ interface ProjectContextType {
   fileVault: FileVaultItem[];
   decisions: ProjectDecision[];
   meetings: ProjectMeeting[];
-  addMeeting: (meeting: Omit<ProjectMeeting, 'id' | 'meetingCode'>) => void;
+  addMeeting: (meeting: Omit<ProjectMeeting, 'id' | 'meetingCode'>) => ProjectMeeting;
+  updateMeeting: (meetingId: string, updates: Partial<ProjectMeeting>) => void;
   deleteMeeting: (meetingId: string) => void;
   toggleMeetingActionItem: (meetingId: string, actionId: string, done: boolean) => void;
   addSecondBrainNote: (title: string, rawContent: string, tags: string[]) => void;
@@ -274,12 +293,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((text: string, type: ToastInfo['type'] = 'info') => {
+  const showToast = useCallback((text: string, type: ToastInfo['type'] = 'info', action?: ToastAction) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
-    setToasts((prev) => [...prev, { id, text, type }]);
+    setToasts((prev) => [...prev, { id, text, type, action }]);
     setTimeout(() => {
       removeToast(id);
-    }, 4000);
+    }, action ? 6500 : 4000);
   }, [removeToast]);
 
   const STORAGE_KEY_WORKSPACES = 'devatlas_workspaces_v2';
@@ -573,95 +592,162 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     showToast(`Prompt target optimized for ${model.name} (${model.providerName})`, 'info');
   }, [showToast]);
 
-  // Navigation & Role State with URL search params support
-  const [activeRole, setActiveRole] = useState<RoleType>(() => {
+  // Navigation & Role State with URL search params & back/forward synchronization
+  const isKnownRoute = useCallback((sec: string): sec is NavSection => {
+    return ROUTE_REGISTRY.some((r) => r.id === sec);
+  }, []);
+
+  const [initialNav] = useState<{
+    role: RoleType;
+    section: NavSection;
+    notice: string | null;
+  }>(() => {
+    let initialRole: RoleType = 'all';
+    let requestedSection: NavSection = 'overview';
     try {
       const params = new URLSearchParams(window.location.search);
       const role = params.get('role') as RoleType;
-      if (role && ['all', 'pm', 'designer', 'dev', 'qa', 'ops', 'memory'].includes(role)) {
-        return role;
+      if (role && ['all', 'pm', 'designer', 'dev', 'qa', 'ops', 'memory', 'hr'].includes(role)) {
+        initialRole = role;
+      }
+      const sec = params.get('section') as NavSection;
+      if (sec && ROUTE_REGISTRY.some((r) => r.id === sec)) {
+        requestedSection = sec;
+      } else if (sec) {
+        return {
+          role: initialRole,
+          section: getRoleNavigationConfig(initialRole).defaultLandingSection,
+          notice: 'This section is not in the current role view',
+        };
       }
     } catch (e) {}
-    return 'pm';
+
+    const resolved = resolveSectionForRole(initialRole, requestedSection);
+    return {
+      role: initialRole,
+      section: resolved.target,
+      notice: resolved.redirected ? 'This section is not in the current role view' : null,
+    };
   });
 
-  const [activeSection, setActiveSection] = useState<NavSection>(() => {
+  const [activeRole, setActiveRoleState] = useState<RoleType>(initialNav.role);
+  const [activeSection, setActiveSectionState] = useState<NavSection>(initialNav.section);
+  const [roleViewNotice, setRoleViewNotice] = useState<string | null>(initialNav.notice);
+  const isHandlingPopStateRef = React.useRef(false);
+
+  const [isSidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const sec = params.get('section') as NavSection;
-      if (sec) return sec;
-    } catch (e) {}
-    return 'feedback';
+      const saved = localStorage.getItem('devatlas_sidebar_open');
+      if (saved === 'false') return false;
+    } catch {}
+    return true;
   });
 
-  const [isSidebarOpen, setSidebarOpen] = useState(true);
+  useEffect(() => {
+    try {
+      localStorage.setItem('devatlas_sidebar_open', String(isSidebarOpen));
+    } catch {}
+  }, [isSidebarOpen]);
 
-  // Sync role and section to URL query parameters
+  // Sync role and section to URL query parameters (preserving back/forward stack)
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
-      url.searchParams.set('role', activeRole);
-      url.searchParams.set('section', activeSection);
-      window.history.replaceState({}, '', url.toString());
+      const currentUrlRole = url.searchParams.get('role');
+      const currentUrlSec = url.searchParams.get('section');
+      if (currentUrlRole !== activeRole || currentUrlSec !== activeSection) {
+        url.searchParams.set('role', activeRole);
+        url.searchParams.set('section', activeSection);
+        if (isHandlingPopStateRef.current) {
+          isHandlingPopStateRef.current = false;
+        } else if (!currentUrlRole && !currentUrlSec) {
+          window.history.replaceState({ role: activeRole, section: activeSection }, '', url.toString());
+        } else {
+          window.history.pushState({ role: activeRole, section: activeSection }, '', url.toString());
+        }
+      }
     } catch (e) {}
   }, [activeRole, activeSection]);
+
+  // Sync state on browser Back/Forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramRole = params.get('role') as RoleType;
+        const nextRole: RoleType =
+          paramRole && ['all', 'pm', 'designer', 'dev', 'qa', 'ops', 'memory', 'hr'].includes(paramRole)
+            ? paramRole
+            : 'all';
+        const paramSec = params.get('section') as NavSection;
+        const candidateSec: NavSection =
+          paramSec && isKnownRoute(paramSec)
+            ? paramSec
+            : getRoleNavigationConfig(nextRole).defaultLandingSection;
+        const resolved = resolveSectionForRole(nextRole, candidateSec);
+
+        isHandlingPopStateRef.current = true;
+        setActiveRoleState(nextRole);
+        setActiveSectionState(resolved.target);
+        setRoleViewNotice(resolved.redirected ? 'This section is not in the current role view' : null);
+      } catch (e) {}
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isKnownRoute]);
 
   const toggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev);
   }, []);
 
-  const selectRole = useCallback((role: RoleType) => {
-    setActiveRole(role);
-    setSidebarOpen(true);
-
-    const roleDefaultSections: Record<RoleType, NavSection> = {
-      all: 'overview',
-      pm: 'requirements',
-      designer: 'validation',
-      dev: 'tasks',
-      qa: 'security',
-      ops: 'product-health',
-      memory: 'context',
-    };
-
-    const roleSections: Record<RoleType, NavSection[]> = {
-      all: [
-        'overview', 'product-health', 'roadmap', 'meetings', 'features', 'requirements',
-        'feedback', 'user-issues', 'feature-requests', 'insights',
-        'context', 'notes', 'files', 'decisions', 'project-memory',
-      ],
-      pm: [
-        'overview', 'product-health', 'roadmap', 'meetings', 'features', 'requirements',
-        'feedback', 'user-issues', 'feature-requests', 'insights',
-        'context', 'notes', 'files', 'decisions', 'project-memory',
-      ],
-      designer: [
-        'research', 'findings', 'user-patterns',
-        'validation', 'designs', 'figma', 'reviews', 'meetings', 'project-memory',
-      ],
-      dev: [
-        'tasks', 'dev-features', 'builds', 'prompts',
-        'validation', 'context', 'meetings', 'project-memory',
-      ],
-      qa: [
-        'security', 'qa-status', 'bugs', 'release-readiness', 'project-memory',
-      ],
-      ops: [
-        'product-health', 'releases', 'incidents', 'maintenance', 'project-memory',
-      ],
-      memory: [
-        'context', 'notes', 'files', 'decisions', 'project-memory',
-      ],
-    };
-
-    setActiveSection((current) => {
-      // If user is currently on the shared Project Memory Ledger, keep them there!
-      if (current === 'project-memory') {
-        return 'project-memory';
-      }
-      return roleDefaultSections[role] || 'overview';
-    });
+  const dismissRoleViewNotice = useCallback(() => {
+    setRoleViewNotice(null);
   }, []);
+
+  const setActiveSection = useCallback(
+    (nextSection: NavSection) => {
+      if (!isKnownRoute(nextSection)) {
+        const fallback = getRoleNavigationConfig(activeRole).defaultLandingSection;
+        setActiveSectionState(fallback);
+        setRoleViewNotice('This section is not in the current role view');
+        showToast('This section is not in the current role view', 'info');
+        return;
+      }
+
+      const resolved = resolveSectionForRole(activeRole, nextSection);
+      if (resolved.redirected) {
+        setActiveSectionState(resolved.target);
+        setRoleViewNotice('This section is not in the current role view');
+        showToast('This section is not in the current role view', 'info');
+      } else {
+        setActiveSectionState(resolved.target);
+        setRoleViewNotice(null);
+      }
+    },
+    [activeRole, isKnownRoute, showToast]
+  );
+
+  const selectRole = useCallback(
+    (role: RoleType) => {
+      setActiveRoleState(role);
+      setSidebarOpen(true);
+
+      // Preserve current section if available in the selected role; otherwise route to role default landing
+      setActiveSectionState((current) => {
+        const resolved = resolveSectionForRole(role, current || 'overview');
+        if (resolved.redirected) {
+          const cfg = getRoleNavigationConfig(role);
+          setRoleViewNotice(`Switched to ${cfg.lensTitle}; previous section is outside this role view.`);
+          return resolved.target;
+        }
+        setRoleViewNotice(null);
+        return resolved.target;
+      });
+    },
+    []
+  );
+
+  const setActiveRole = selectRole;
 
   // Domain States
   const [metrics, setMetrics] = useState<ProjectMetrics>(initialMetrics);
@@ -701,7 +787,30 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [maintenanceTasks, setMaintenanceTasks] = useState<MaintenanceTask[]>(initialMaintenance);
   const [contextBlocks, setContextBlocks] = useState<ContextBlock[]>(initialContextBlocks);
   const [decisions, setDecisions] = useState<ProjectDecision[]>(initialDecisions);
-  const [meetings, setMeetings] = useState<ProjectMeeting[]>(initialMeetings);
+  const [meetings, setMeetings] = useState<ProjectMeeting[]>(() => {
+    try {
+      const cached = localStorage.getItem(`devatlas_ws_${activeWorkspaceId}_data`);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed.meetings) && parsed.meetings.length > 0) {
+          let nextMeetings = parsed.meetings as ProjectMeeting[];
+          const hasOnboardingDemo = nextMeetings.some((m) => m.id === 'meet-demo-onboarding-01');
+          if (!hasOnboardingDemo) {
+            const onboarding = initialMeetings.find((m) => m.id === 'meet-demo-onboarding-01');
+            if (onboarding) nextMeetings = [onboarding, ...nextMeetings];
+          }
+          if (
+            activeWorkspaceId === 'ws-signals-flagship' &&
+            !nextMeetings.some((m) => m.id === DEMO_LIVING_DOCS_MEETING_ID)
+          ) {
+            nextMeetings = [buildDemoLivingDocsMeeting(), ...nextMeetings];
+          }
+          return nextMeetings;
+        }
+      }
+    } catch (e) {}
+    return initialMeetings;
+  });
   const [secondBrainNotes, setSecondBrainNotes] = useState<SecondBrainNote[]>(initialSecondBrainNotes);
   const [fileVault, setFileVault] = useState<FileVaultItem[]>(initialFileVault);
 
@@ -1118,12 +1227,33 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [activeWorkspaceId, devTasks.length, showToast]);
 
   const deleteDevTask = useCallback((taskId: string) => {
-    const task = devTasks.find((t) => t.id === taskId);
+    const taskIndex = devTasks.findIndex((t) => t.id === taskId);
+    const task = taskIndex >= 0 ? devTasks[taskIndex] : undefined;
     setDevTasks((prev) => prev.filter((t) => t.id !== taskId));
     taskRepository.deleteTask(activeWorkspaceId, taskId).catch((err) =>
       console.warn('[ProjectContext] Firestore deleteTask error:', err)
     );
-    showToast(`Task ${task?.taskCode || taskId} deleted`, 'info');
+    showToast(
+      `Task ${task?.taskCode || taskId} deleted`,
+      'info',
+      task
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setDevTasks((prev) => {
+                if (prev.some((t) => t.id === task.id)) return prev;
+                const copy = [...prev];
+                copy.splice(Math.min(taskIndex, copy.length), 0, task);
+                return copy;
+              });
+              taskRepository.saveTask(activeWorkspaceId, task).catch((err) =>
+                console.warn('[ProjectContext] Firestore restoreTask error:', err)
+              );
+              showToast(`Restored task ${task.taskCode}`, 'success');
+            },
+          }
+        : undefined
+    );
   }, [activeWorkspaceId, devTasks, showToast]);
 
   // 4. QA & Release Readiness
@@ -1178,9 +1308,33 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [bugs.length, showToast]);
 
   const deleteBugItem = useCallback((bugId: string) => {
-    const bug = bugs.find((b) => b.id === bugId);
+    const bugIndex = bugs.findIndex((b) => b.id === bugId);
+    const bug = bugIndex >= 0 ? bugs[bugIndex] : undefined;
     setBugs((prev) => prev.filter((b) => b.id !== bugId));
-    showToast(`Bug ${bug?.bugCode || bugId} deleted`, 'info');
+    if (bug?.severity === 'Critical P0') {
+      setMetrics((m) => ({ ...m, activeP0Issues: Math.max(0, m.activeP0Issues - 1) }));
+    }
+    showToast(
+      `Bug ${bug?.bugCode || bugId} deleted`,
+      'info',
+      bug
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setBugs((prev) => {
+                if (prev.some((b) => b.id === bug.id)) return prev;
+                const copy = [...prev];
+                copy.splice(Math.min(bugIndex, copy.length), 0, bug);
+                return copy;
+              });
+              if (bug.severity === 'Critical P0') {
+                setMetrics((m) => ({ ...m, activeP0Issues: m.activeP0Issues + 1 }));
+              }
+              showToast(`Restored bug ${bug.bugCode}`, 'success');
+            },
+          }
+        : undefined
+    );
   }, [bugs, showToast]);
 
   // 5. Persistent Project Memory OS
@@ -1258,44 +1412,109 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   }, [activeWorkspaceId, decisions.length, showToast]);
 
-  const addMeeting = useCallback((meetingData: Omit<ProjectMeeting, 'id' | 'meetingCode'>) => {
+  const persistMeetingsCache = useCallback((workspaceId: string, nextMeetings: ProjectMeeting[]) => {
+    try {
+      const key = `devatlas_ws_${workspaceId}_data`;
+      const existingRaw = localStorage.getItem(key);
+      const existing = existingRaw ? JSON.parse(existingRaw) : {};
+      localStorage.setItem(key, JSON.stringify({ ...existing, meetings: nextMeetings }));
+    } catch (e) {
+      console.warn('[ProjectContext] Failed to persist meetings cache:', e);
+    }
+  }, []);
+
+  const addMeeting = useCallback((meetingData: Omit<ProjectMeeting, 'id' | 'meetingCode'>): ProjectMeeting => {
     const meetingCode = `MTG-${String(meetings.length + 25).padStart(3, '0')}`;
     const newMeeting: ProjectMeeting = {
       ...meetingData,
       id: `meet-${Date.now()}`,
       meetingCode,
+      workspaceId: meetingData.workspaceId || activeWorkspaceId,
+      updatedAt: new Date().toISOString(),
     };
-    setMeetings((prev) => [newMeeting, ...prev]);
+    setMeetings((prev) => {
+      const next = [newMeeting, ...prev];
+      persistMeetingsCache(activeWorkspaceId, next);
+      return next;
+    });
     meetingRepository.saveMeeting(activeWorkspaceId, newMeeting).catch((err) =>
       console.warn('[ProjectContext] Firestore addMeeting error:', err)
     );
     showToast(`Recorded meeting ${meetingCode}: ${newMeeting.title}`, 'success');
-  }, [activeWorkspaceId, meetings.length, showToast]);
+    return newMeeting;
+  }, [activeWorkspaceId, meetings.length, persistMeetingsCache, showToast]);
+
+  const updateMeeting = useCallback((meetingId: string, updates: Partial<ProjectMeeting>) => {
+    const timestamp = new Date().toISOString();
+    setMeetings((prev) => {
+      const next = prev.map((m) =>
+        m.id === meetingId ? { ...m, ...updates, updatedAt: timestamp } : m
+      );
+      persistMeetingsCache(activeWorkspaceId, next);
+      return next;
+    });
+    meetingRepository.updateMeeting(activeWorkspaceId, meetingId, { ...updates, updatedAt: timestamp }).catch((err) =>
+      console.warn('[ProjectContext] Firestore updateMeeting error:', err)
+    );
+  }, [activeWorkspaceId, persistMeetingsCache]);
 
   const deleteMeeting = useCallback((meetingId: string) => {
-    const meeting = meetings.find((m) => m.id === meetingId);
-    setMeetings((prev) => prev.filter((m) => m.id !== meetingId));
+    const meetingIndex = meetings.findIndex((m) => m.id === meetingId);
+    const meeting = meetingIndex >= 0 ? meetings[meetingIndex] : undefined;
+    setMeetings((prev) => {
+      const next = prev.filter((m) => m.id !== meetingId);
+      persistMeetingsCache(activeWorkspaceId, next);
+      return next;
+    });
     meetingRepository.deleteMeeting(activeWorkspaceId, meetingId).catch((err) =>
       console.warn('[ProjectContext] Firestore deleteMeeting error:', err)
     );
-    showToast(`Meeting ${meeting?.meetingCode || meetingId} deleted`, 'info');
-  }, [activeWorkspaceId, meetings, showToast]);
+    showToast(
+      `Meeting ${meeting?.meetingCode || meetingId} deleted`,
+      'info',
+      meeting
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setMeetings((prev) => {
+                if (prev.some((m) => m.id === meeting.id)) return prev;
+                const next = [...prev];
+                next.splice(Math.min(meetingIndex, next.length), 0, meeting);
+                persistMeetingsCache(activeWorkspaceId, next);
+                return next;
+              });
+              meetingRepository.saveMeeting(activeWorkspaceId, meeting).catch((err) =>
+                console.warn('[ProjectContext] Firestore restoreMeeting error:', err)
+              );
+              showToast(`Restored meeting ${meeting.meetingCode}`, 'success');
+            },
+          }
+        : undefined
+    );
+  }, [activeWorkspaceId, meetings, persistMeetingsCache, showToast]);
 
   const toggleMeetingActionItem = useCallback((meetingId: string, actionId: string, done: boolean) => {
-    setMeetings((prev) =>
-      prev.map((m) => {
+    setMeetings((prev) => {
+      const next = prev.map((m) => {
         if (m.id !== meetingId) return m;
         const updated = {
           ...m,
-          actionItems: m.actionItems.map((a) => (a.id === actionId ? { ...a, done } : a)),
+          actionItems: m.actionItems.map((a) =>
+            a.id === actionId
+              ? { ...a, done, status: done ? ('done' as const) : ('open' as const) }
+              : a
+          ),
+          updatedAt: new Date().toISOString(),
         };
         meetingRepository.toggleActionItem(activeWorkspaceId, meetingId, actionId, done, m).catch((err) =>
           console.warn('[ProjectContext] Firestore toggleMeetingActionItem error:', err)
         );
         return updated;
-      })
-    );
-  }, [activeWorkspaceId]);
+      });
+      persistMeetingsCache(activeWorkspaceId, next);
+      return next;
+    });
+  }, [activeWorkspaceId, persistMeetingsCache]);
 
   const addContextBlock = useCallback((block: Omit<ContextBlock, 'id' | 'lastUpdated'>) => {
     const newBlock: ContextBlock = {
@@ -1308,40 +1527,142 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [showToast]);
 
   const deleteContextBlock = useCallback((blockId: string) => {
+    const blockIndex = contextBlocks.findIndex((b) => b.id === blockId);
+    const block = blockIndex >= 0 ? contextBlocks[blockIndex] : undefined;
     setContextBlocks((prev) => prev.filter((b) => b.id !== blockId));
-    showToast('Context Block deleted', 'info');
-  }, [showToast]);
+    showToast(
+      'Context Block deleted',
+      'info',
+      block
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setContextBlocks((prev) => {
+                if (prev.some((b) => b.id === block.id)) return prev;
+                const copy = [...prev];
+                copy.splice(Math.min(blockIndex, copy.length), 0, block);
+                return copy;
+              });
+              showToast('Restored Context Block', 'success');
+            },
+          }
+        : undefined
+    );
+  }, [contextBlocks, showToast]);
 
   const deleteSecondBrainNote = useCallback((noteId: string) => {
-    const note = secondBrainNotes.find((n) => n.id === noteId);
+    const noteIndex = secondBrainNotes.findIndex((n) => n.id === noteId);
+    const note = noteIndex >= 0 ? secondBrainNotes[noteIndex] : undefined;
     setSecondBrainNotes((prev) => prev.filter((n) => n.id !== noteId));
     if (note && !note.isRefined) {
       setMetrics((prev) => ({ ...prev, unrefinedNotesCount: Math.max(0, prev.unrefinedNotesCount - 1) }));
     }
-    showToast('Note deleted from Second Brain', 'info');
+    showToast(
+      'Note deleted from Second Brain',
+      'info',
+      note
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setSecondBrainNotes((prev) => {
+                if (prev.some((n) => n.id === note.id)) return prev;
+                const copy = [...prev];
+                copy.splice(Math.min(noteIndex, copy.length), 0, note);
+                return copy;
+              });
+              if (!note.isRefined) {
+                setMetrics((prev) => ({ ...prev, unrefinedNotesCount: prev.unrefinedNotesCount + 1 }));
+              }
+              showToast('Restored note to Second Brain', 'success');
+            },
+          }
+        : undefined
+    );
   }, [secondBrainNotes, showToast]);
 
   const deleteDecision = useCallback((decisionId: string) => {
-    const decision = decisions.find((d) => d.id === decisionId);
+    const decIndex = decisions.findIndex((d) => d.id === decisionId);
+    const decision = decIndex >= 0 ? decisions[decIndex] : undefined;
     setDecisions((prev) => prev.filter((d) => d.id !== decisionId));
     decisionRepository.deleteDecision(activeWorkspaceId, decisionId).catch((err) =>
       console.warn('[ProjectContext] Firestore deleteDecision error:', err)
     );
-    showToast(`Decision ${decision?.decisionCode || decisionId} deleted`, 'info');
+    showToast(
+      `Decision ${decision?.decisionCode || decisionId} deleted`,
+      'info',
+      decision
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setDecisions((prev) => {
+                if (prev.some((d) => d.id === decision.id)) return prev;
+                const copy = [...prev];
+                copy.splice(Math.min(decIndex, copy.length), 0, decision);
+                return copy;
+              });
+              decisionRepository.saveDecision(activeWorkspaceId, decision).catch((err) =>
+                console.warn('[ProjectContext] Firestore restoreDecision error:', err)
+              );
+              showToast(`Restored decision ${decision.decisionCode}`, 'success');
+            },
+          }
+        : undefined
+    );
   }, [activeWorkspaceId, decisions, showToast]);
 
   const deleteFeedbackItem = useCallback((feedbackId: string) => {
+    const fbIndex = feedback.findIndex((f) => f.id === feedbackId);
+    const fbItem = fbIndex >= 0 ? feedback[fbIndex] : undefined;
     setFeedback((prev) => prev.filter((f) => f.id !== feedbackId));
-    showToast('Feedback item deleted', 'info');
-  }, [showToast]);
+    showToast(
+      'Feedback item deleted',
+      'info',
+      fbItem
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setFeedback((prev) => {
+                if (prev.some((f) => f.id === fbItem.id)) return prev;
+                const copy = [...prev];
+                copy.splice(Math.min(fbIndex, copy.length), 0, fbItem);
+                return copy;
+              });
+              showToast('Restored feedback item', 'success');
+            },
+          }
+        : undefined
+    );
+  }, [feedback, showToast]);
 
   const deleteMemoryEvent = useCallback((eventId: string) => {
+    const evIndex = memoryEvents.findIndex((m) => m.id === eventId);
+    const evItem = evIndex >= 0 ? memoryEvents[evIndex] : undefined;
     setMemoryEvents((prev) => prev.filter((m) => m.id !== eventId));
     memoryRepository.deleteMemoryEvent(activeWorkspaceId, eventId).catch((err) =>
       console.warn('[ProjectContext] Firestore deleteMemoryEvent error:', err)
     );
-    showToast('Memory event deleted', 'info');
-  }, [activeWorkspaceId, showToast]);
+    showToast(
+      'Memory event deleted',
+      'info',
+      evItem
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              setMemoryEvents((prev) => {
+                if (prev.some((m) => m.id === evItem.id)) return prev;
+                const copy = [...prev];
+                copy.splice(Math.min(evIndex, copy.length), 0, evItem);
+                return copy;
+              });
+              memoryRepository.saveMemoryEvent(activeWorkspaceId, evItem).catch((err) =>
+                console.warn('[ProjectContext] Firestore restoreMemoryEvent error:', err)
+              );
+              showToast('Restored memory event', 'success');
+            },
+          }
+        : undefined
+    );
+  }, [activeWorkspaceId, memoryEvents, showToast]);
 
   // 9. Security Intelligence Layer Actions
   const startSecurityAssessment = useCallback(
@@ -1554,6 +1875,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       selectRole,
       activeSection,
       setActiveSection,
+      roleViewNotice,
+      dismissRoleViewNotice,
       isSidebarOpen,
       setSidebarOpen,
       toggleSidebar,
@@ -1610,6 +1933,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       decisions,
       meetings,
       addMeeting,
+      updateMeeting,
       deleteMeeting,
       toggleMeetingActionItem,
       addSecondBrainNote,
@@ -1656,6 +1980,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       selectRole,
       activeSection,
       setActiveSection,
+      roleViewNotice,
+      dismissRoleViewNotice,
       isSidebarOpen,
       setSidebarOpen,
       toggleSidebar,
@@ -1712,6 +2038,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       decisions,
       meetings,
       addMeeting,
+      updateMeeting,
       deleteMeeting,
       toggleMeetingActionItem,
       addSecondBrainNote,

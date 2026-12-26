@@ -59,17 +59,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-[#EBE5DC] bg-[#FAF7F2]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FF6039]/10 border border-[#FF6039]/20 flex items-center justify-center text-[#FF6039]">
+            <div className="w-10 h-10 rounded-xl bg-[#FF6039]/10 border border-[#FF6039]/20 flex items-center justify-center text-[#C2410C]">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-[#161616] tracking-tight">DevAtlas Workspace Access</h2>
-              <p className="text-xs text-[#6B7280]">Multi-User Authentication & Role Sync</p>
+              <h2 className="type-card-title text-lg font-semibold text-[#161616]">DevAtlas Workspace Access</h2>
+              <p className="text-xs text-[#52525b]">Multi-User Authentication & Role Sync</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-[#6B7280] hover:text-[#161616] hover:bg-black/5 rounded-lg transition-colors"
+            className="p-2 text-[#52525b] hover:text-[#161616] hover:bg-black/5 rounded-lg transition-colors"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -140,15 +140,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                         className="w-8 h-8 rounded-full object-cover border border-[#EBE5DC]"
                       />
                       <div>
-                        <div className="text-xs font-bold text-[#161616] group-hover:text-[#FF6039] transition-colors">
+                        <div className="text-xs font-semibold text-[#161616] group-hover:text-[#C2410C] transition-colors">
                           {userObj.name}
                         </div>
-                        <div className="text-[11px] text-[#6B7280] uppercase tracking-wider font-mono">
+                        <div className="text-[11px] text-[#52525b] uppercase tracking-wider font-mono">
                           Role: {userObj.defaultRole}
                         </div>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#6B7280] group-hover:text-[#FF6039] group-hover:translate-x-0.5 transition-all" />
+                    <ArrowRight className="w-4 h-4 text-[#52525b] group-hover:text-[#C2410C] group-hover:translate-x-0.5 transition-all" />
                   </button>
                 );
               })}

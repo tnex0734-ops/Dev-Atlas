@@ -24,5 +24,25 @@ service firebase.storage {
       allow write: if isAuthenticated() && isValidSize() && isValidContentType();
       allow delete: if isAuthenticated();
     }
+
+    // Isolated Private HR Candidate Vault Storage (denies general project members and 'all' role)
+    match /orgs/{tenantId}/hrCandidates/{candidateId}/vault/{docId}/{fileName} {
+      allow read: if isAuthenticated() &&
+        request.auth.token.hrTenantId == tenantId &&
+        request.auth.token.role == 'hr';
+      allow write: if isAuthenticated() &&
+        request.auth.token.hrTenantId == tenantId &&
+        request.auth.token.role == 'hr' &&
+        isValidSize() &&
+        (
+          request.resource.contentType.matches('application/pdf') ||
+          request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+          request.resource.contentType.matches('image/(png|jpeg)') ||
+          request.resource.contentType == 'text/plain'
+        );
+      allow delete: if isAuthenticated() &&
+        request.auth.token.hrTenantId == tenantId &&
+        request.auth.token.role == 'hr';
+    }
   }
 }

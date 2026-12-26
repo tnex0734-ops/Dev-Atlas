@@ -71,23 +71,25 @@ export const MemoryDrawer: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#71717a]">
-                    Project Memory & Rationale
+                  <span className="text-xs font-medium text-[#52525b]">
+                    Project Memory &amp; Rationale
                   </span>
-                  <span className="text-[10px] font-mono text-[#a1a1aa]">•</span>
-                  <span className="text-[10px] font-mono text-[#52525b] uppercase font-semibold">
+                  <span className="text-xs text-[#52525b]">•</span>
+                  <span className="text-[11px] font-mono text-[#52525b] font-semibold">
                     {currentEvent.entityType} · {currentEvent.entityId}
                   </span>
                 </div>
-                <h2 className="text-sm font-semibold text-[#171717] truncate max-w-md">
+                <h2 className="text-base font-semibold text-[#18181b] truncate max-w-md">
                   {currentEvent.title}
                 </h2>
               </div>
             </div>
 
             <button
+              type="button"
+              aria-label="Close Memory Drawer"
               onClick={closeMemoryDrawer}
-              className="rounded-[6px] p-1.5 text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#171717] transition-all"
+              className="rounded-[6px] p-1.5 text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#18181b] transition-colors"
               title="Close Memory Drawer"
             >
               <X className="h-4 w-4" />
@@ -99,7 +101,7 @@ export const MemoryDrawer: React.FC = () => {
             {/* 1. CURRENT STATE (Prominent) */}
             <div className="rounded-[10px] border border-[#e4e4e7] bg-white p-4 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#71717a]">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#52525b]">
                   Current Status
                 </span>
                 <MemoryStateBadge state={currentEvent.state} size="lg" />
@@ -107,22 +109,22 @@ export const MemoryDrawer: React.FC = () => {
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-[#f4f4f5] text-xs">
                 <div>
-                  <span className="text-[10px] text-[#71717a] block">Owner</span>
+                  <span className="text-[10px] text-[#52525b] block">Owner</span>
                   <div className="flex items-center gap-1 font-medium text-[#171717] mt-0.5 truncate">
-                    <User className="w-3 h-3 text-[#71717a]" />
+                    <User className="w-3 h-3 text-[#52525b]" />
                     <span>{currentEvent.author}</span>
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#71717a] block">Role</span>
+                  <span className="text-[10px] text-[#52525b] block">Role</span>
                   <span className="font-mono font-medium text-[#171717] uppercase mt-0.5 block">
                     {currentEvent.role}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#71717a] block">Recorded</span>
+                  <span className="text-[10px] text-[#52525b] block">Recorded</span>
                   <div className="flex items-center gap-1 font-mono text-[#171717] mt-0.5">
-                    <Calendar className="w-3 h-3 text-[#71717a]" />
+                    <Calendar className="w-3 h-3 text-[#52525b]" />
                     <span>{currentEvent.occurredAt}</span>
                   </div>
                 </div>
@@ -153,7 +155,7 @@ export const MemoryDrawer: React.FC = () => {
 
             {/* 2. WHAT CHANGED (Human-Readable Before/After) */}
             <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-[#71717a]">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[#52525b]">
                 What Changed
               </h3>
               {currentEvent.fieldChanges && currentEvent.fieldChanges.length > 0 ? (
@@ -168,7 +170,7 @@ export const MemoryDrawer: React.FC = () => {
                         <span className="rounded bg-[#fee2e2] text-[#991b1b] px-2 py-0.5 line-through">
                           {change.before || 'Empty'}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#a1a1aa]" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#52525b]" />
                         <span className="rounded bg-[#dcfce7] text-[#166534] px-2 py-0.5 font-semibold">
                           {change.after || 'Active'}
                         </span>
@@ -185,21 +187,21 @@ export const MemoryDrawer: React.FC = () => {
 
             {/* 3. WHY (Plain Language Rationale) */}
             <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-[#71717a]">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[#52525b]">
                 Why It Changed
               </h3>
               <div className="rounded-[8px] border border-amber-200/80 bg-amber-50/40 p-4 text-xs text-[#1c1917] leading-relaxed">
                 {currentEvent.whyChanged ? (
                   <p className="font-sans text-sm leading-relaxed">{currentEvent.whyChanged}</p>
                 ) : (
-                  <p className="text-[#a1a1aa] italic font-mono text-xs">Rationale not recorded</p>
+                  <p className="text-[#52525b] italic font-mono text-xs">Rationale not recorded</p>
                 )}
               </div>
             </div>
 
             {/* 4. DECISION & ALTERNATIVES */}
             <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-[#71717a]">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[#52525b]">
                 Decision & Trade-offs
               </h3>
               <div className="rounded-[8px] border border-[#e4e4e7] bg-white p-4 text-xs space-y-3">
@@ -215,7 +217,7 @@ export const MemoryDrawer: React.FC = () => {
                     <span className="font-semibold text-[#171717] block mb-1.5 text-[11px]">
                       Alternatives Considered:
                     </span>
-                    <ul className="list-disc pl-4 space-y-1 text-[11px] text-[#71717a]">
+                    <ul className="list-disc pl-4 space-y-1 text-[11px] text-[#52525b]">
                       {currentEvent.alternativesConsidered.map((alt, idx) => (
                         <li key={idx}>{alt}</li>
                       ))}
@@ -227,7 +229,7 @@ export const MemoryDrawer: React.FC = () => {
 
             {/* 5. EVIDENCE */}
             <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-[#71717a]">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[#52525b]">
                 Evidence & References
               </h3>
               <div className="space-y-2">
@@ -256,14 +258,14 @@ export const MemoryDrawer: React.FC = () => {
                         className="flex items-center justify-between rounded-[6px] border border-[#e4e4e7] bg-white p-2.5 text-left text-xs hover:border-[#171717] hover:bg-[#fafafa] transition-all group"
                       >
                         <div className="truncate pr-2">
-                          <span className="text-[10px] font-mono text-[#71717a] uppercase block">
+                          <span className="text-[10px] font-mono text-[#52525b] uppercase block">
                             {link.entityType}
                           </span>
                           <span className="font-medium text-[#171717] truncate block">
                             {link.label}
                           </span>
                         </div>
-                        <ExternalLink className="w-3.5 h-3.5 text-[#a1a1aa] group-hover:text-[#171717] shrink-0" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[#52525b] group-hover:text-[#171717] shrink-0" />
                       </button>
                     ))}
                   </div>
@@ -273,13 +275,13 @@ export const MemoryDrawer: React.FC = () => {
 
             {/* 6. IMPACT (Strict Separation: EXPECTED vs OBSERVED) */}
             <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-[#71717a]">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[#52525b]">
                 Expected vs. Observed Impact
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {/* Expected Impact */}
                 <div className="rounded-[8px] border border-[#e4e4e7] bg-[#fafafa] p-3.5 space-y-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#71717a] font-semibold block">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#52525b] font-semibold block">
                     Expected Impact
                   </span>
                   <p className="text-xs text-[#3f3f46] leading-relaxed">
@@ -315,7 +317,7 @@ export const MemoryDrawer: React.FC = () => {
                             )}
                           </div>
                           {metric.before !== undefined && metric.after !== undefined && (
-                            <div className="text-[10px] font-mono text-[#71717a] mt-0.5">
+                            <div className="text-[10px] font-mono text-[#52525b] mt-0.5">
                               {metric.before}
                               {metric.unit} → {metric.after}
                               {metric.unit} ({metric.source || 'Measured'})
@@ -325,8 +327,8 @@ export const MemoryDrawer: React.FC = () => {
                       ))}
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5 text-xs text-[#71717a] italic font-mono py-1">
-                      <Clock className="w-3.5 h-3.5 text-[#a1a1aa]" />
+                    <div className="flex items-center gap-1.5 text-xs text-[#52525b] italic font-mono py-1">
+                      <Clock className="w-3.5 h-3.5 text-[#52525b]" />
                       <span>Impact not measured yet</span>
                     </div>
                   )}
@@ -336,7 +338,7 @@ export const MemoryDrawer: React.FC = () => {
 
             {/* 7. DECISION LINEAGE & TIMELINE */}
             <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-[#71717a]">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[#52525b]">
                 Decision Lineage & Timeline
               </h3>
               <div className="rounded-[8px] border border-[#e4e4e7] bg-white p-4 space-y-3">
@@ -347,10 +349,10 @@ export const MemoryDrawer: React.FC = () => {
                         onClick={() => openMemoryDrawer({ eventId: previousEvent.id })}
                         className="rounded-[6px] border border-[#e4e4e7] bg-[#fafafa] px-2.5 py-1 text-left text-[11px] hover:border-[#171717] transition-all shrink-0"
                       >
-                        <span className="text-[9px] text-[#71717a] block font-mono">PREVIOUS</span>
+                        <span className="text-[9px] text-[#52525b] block font-mono">PREVIOUS</span>
                         <span className="font-medium text-[#171717]">{previousEvent.title.slice(0, 24)}...</span>
                       </button>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#a1a1aa] shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#52525b] shrink-0" />
                     </>
                   )}
 
@@ -361,7 +363,7 @@ export const MemoryDrawer: React.FC = () => {
 
                   {supersedingEvent && (
                     <>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#a1a1aa] shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#52525b] shrink-0" />
                       <button
                         onClick={() => openMemoryDrawer({ eventId: supersedingEvent.id })}
                         className="rounded-[6px] border border-purple-200 bg-purple-50 px-2.5 py-1 text-left text-[11px] hover:border-purple-600 transition-all shrink-0"
@@ -378,7 +380,7 @@ export const MemoryDrawer: React.FC = () => {
 
           {/* Footer Actions */}
           <div className="border-t border-[#ebebeb] px-6 py-3 bg-[#fafafa] flex items-center justify-between text-xs">
-            <span className="text-[#71717a] font-mono text-[11px]">
+            <span className="text-[#52525b] font-mono text-[11px]">
               Memory ID: {currentEvent.id}
             </span>
             <button

@@ -509,6 +509,18 @@ const ROLE_SPECIFIC_CONFIGS: Record<
       { label: 'Superseded', value: (evts) => evts.filter((m) => m.state === 'superseded').length, subtext: 'lineage', color: 'purple' },
     ],
   },
+  hr: {
+    roleTitle: 'HR Policy & Hiring Governance Memory',
+    roleDescription: 'Rubric & privacy policy governance records (candidate PII is strictly excluded from general Project Memory).',
+    tabs: [
+      { id: 'all', label: 'Governance Policies', filter: (e) => e.role === 'hr' || e.role === 'all' },
+      { id: 'decisions', label: 'Policy Decisions', filter: (e) => e.eventType === 'decision' },
+    ],
+    metrics: [
+      { label: 'Policy Records', value: (evts) => evts.filter((m) => m.role === 'hr' || m.role === 'all').length, subtext: 'no candidate PII', color: 'neutral' },
+      { label: 'Active Policies', value: (evts) => evts.filter((m) => m.state === 'active').length, subtext: 'in effect', color: 'emerald' },
+    ],
+  },
 };
 
 export const ProjectMemoryView: React.FC = () => {
@@ -600,7 +612,7 @@ export const ProjectMemoryView: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[#161616]">
+                <h1 className="type-page-title text-[#18181b]">
                   {roleConfig.roleTitle}
                 </h1>
                 <span className="font-mono text-[10px] text-[#161616] bg-[#f4f4f5] px-2 py-0.5 rounded-[4px] font-bold uppercase border border-[#e5e7eb]">
@@ -699,7 +711,7 @@ export const ProjectMemoryView: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search memory by rationale, entity (e.g. PRD-105, DEV-416), decision, or owner..."
-              className="w-full rounded-[6px] border border-[#e5e7eb] bg-white pl-9 pr-3 py-2 text-xs text-[#161616] placeholder:text-[#71717a] focus:border-[#FF6039] focus:ring-1 focus:ring-[#FF6039] focus:outline-none"
+              className="w-full rounded-[6px] border border-[#e5e7eb] bg-white pl-9 pr-3 py-2 text-xs text-[#161616] placeholder:text-[#52525b] focus:border-[#FF6039] focus:ring-1 focus:ring-[#FF6039] focus:outline-none"
             />
           </div>
 

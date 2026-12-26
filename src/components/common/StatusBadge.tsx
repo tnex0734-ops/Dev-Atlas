@@ -23,7 +23,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   icon,
 }) => {
   const variantStyles = {
-    orange: 'bg-[#FFF0EC] text-[#E54D26] border-[#FFD6CC] font-semibold',
+    orange: 'bg-[#FFF0EC] text-[#C2410C] border-[#FFD6CC] font-semibold',
     dark: 'bg-[#18181b] text-white border-[#27272a] font-medium',
     terracotta: 'bg-[#18181b] text-white border-[#18181b] font-medium',
     amber: 'bg-amber-50 text-amber-800 border-amber-200/80 font-medium',

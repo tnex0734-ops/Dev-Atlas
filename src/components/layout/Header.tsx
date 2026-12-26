@@ -37,6 +37,7 @@ import {
   RadioTower,
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
+import { useAI } from '../../context/AIContext';
 import { useAuth } from '../../context/AuthContext';
 import { AuthModal } from '../auth/AuthModal';
 import { RoleType, PlatformType, ProjectSocialLinks } from '../../types';
@@ -50,6 +51,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const {
     activeRole,
     selectRole,
+    activeSection,
     setCommandPaletteOpen,
     setActiveSection,
     isSidebarOpen,
@@ -58,9 +60,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     activeWorkspace,
     switchWorkspace,
     createWorkspace,
+    showToast,
   } = useProject();
 
-  const { user, profile, projectRole, signOut } = useAuth();
+  const { user, profile, projectRole, isDemoMode, allowedRoleLenses, signOut } = useAuth();
+  const { openStudio } = useAI();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
@@ -335,10 +339,12 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const roleTabs: Array<{ id: RoleType; label: string; icon: string }> = [
     { id: 'all', label: 'All', icon: '🌐' },
     { id: 'pm', label: 'Product', icon: '📊' },
-    { id: 'designer', label: 'Design', icon: '🎨' },
-    { id: 'dev', label: 'Eng', icon: '💻' },
+    { id: 'designer', label: 'Designer', icon: '🎨' },
+    { id: 'dev', label: 'Developer', icon: '💻' },
     { id: 'qa', label: 'QA', icon: '🧪' },
-    { id: 'ops', label: 'Ops', icon: '🚀' },
+    { id: 'ops', label: 'Operations', icon: '🚀' },
+    { id: 'memory', label: 'Memory', icon: '🧠' },
+    { id: 'hr', label: 'HR', icon: '🛡️' },
   ];
 
   return (
@@ -493,17 +499,35 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           <nav aria-label="Role Perspectives" className="flex items-center overflow-x-auto no-scrollbar rounded-full bg-[#FAF7F2] p-1 border border-[#EBE5DC] gap-0.5 shrink-0 max-w-[200px] xs:max-w-[260px] sm:max-w-none shadow-2xs">
             {roleTabs.map((role) => {
               const isActive = activeRole === role.id;
+              const isPermitted = isDemoMode || allowedRoleLenses.includes(role.id);
               return (
                 <button
                   key={role.id}
-                  onClick={() => selectRole(role.id)}
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-1 text-xs font-medium whitespace-nowrap transition-all touch-target ${
+                  onClick={() => {
+                    if (!isPermitted) {
+                      showToast(
+                        `Your authenticated project membership (${projectRole}) does not grant ${role.label} role permissions.`,
+                        'info'
+                      );
+                      return;
+                    }
+                    selectRole(role.id);
+                  }}
+                  aria-current={isActive ? 'true' : undefined}
+                  aria-disabled={!isPermitted}
+                  className={`flex items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-1 text-xs font-medium whitespace-nowrap transition-colors touch-target ${
                     isActive
-                      ? 'bg-[#18181b] text-white shadow-xs font-bold'
-                      : 'text-[#71717a] hover:text-[#18181b] hover:bg-white font-medium'
+                      ? 'bg-[#18181b] text-white shadow-xs font-semibold'
+                      : isPermitted
+                      ? 'text-[#52525b] hover:text-[#18181b] hover:bg-white font-semibold cursor-pointer'
+                      : 'text-[#52525b] opacity-65 cursor-not-allowed'
                   }`}
                   aria-label={`Switch to ${role.label} perspective`}
-                  title={`Switch to ${role.label} perspective`}
+                  title={
+                    isPermitted
+                      ? `Switch to ${role.label} perspective`
+                      : `Locked by project membership (${projectRole})`
+                  }
                 >
                   {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[#FF6039]" />}
                   <span>{role.label}</span>
@@ -517,55 +541,77 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             {/* Search Trigger */}
             <button
               onClick={() => setCommandPaletteOpen(true)}
-              className="flex items-center gap-2 rounded-full border border-[#EBE5DC] bg-[#FAF7F2] px-3.5 py-1.5 text-xs text-[#71717a] hover:border-[#18181b] hover:text-[#18181b] hover:bg-white transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-2 rounded-full border border-[#EBE5DC] bg-[#FAF7F2] px-3.5 py-1.5 text-xs text-[#52525b] hover:border-[#18181b] hover:text-[#18181b] hover:bg-white transition-colors cursor-pointer shadow-2xs"
               aria-label="Search and command palette (Command + K)"
               title="Search (⌘K)"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden md:inline text-xs font-medium">Search</span>
-              <kbd className="hidden sm:inline-flex items-center rounded-full border border-[#d4d4d8] bg-white px-1.5 py-0.2 text-[9px] font-mono text-[#71717a] font-semibold">
+              <kbd className="hidden sm:inline-flex items-center rounded-full border border-[#d4d4d8] bg-white px-1.5 py-0.2 text-[9px] font-mono text-[#52525b] font-semibold">
                 ⌘K
               </kbd>
             </button>
 
-            {/* Scratchpad Notes */}
-            <button
-              onClick={() => setActiveSection('notes')}
-              className="hidden 2xl:flex items-center gap-1.5 rounded-full border border-[#EBE5DC] bg-white hover:bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#18181b] transition-all cursor-pointer shadow-2xs"
-              aria-label="Open scratchpad notes"
-              title="Scratchpad"
-            >
-              <PenTool className="h-3 w-3 text-[#71717a]" />
-              <span className="text-xs">Notes</span>
-            </button>
+            {/* Scratchpad Notes (visible in All & Memory lenses) */}
+            {(activeRole === 'all' || activeRole === 'memory') && (
+              <button
+                onClick={() => setActiveSection('notes')}
+                className="hidden 2xl:flex items-center gap-1.5 rounded-full border border-[#EBE5DC] bg-white hover:bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#18181b] transition-colors cursor-pointer shadow-2xs"
+                aria-label="Open scratchpad notes"
+                title="Scratchpad"
+              >
+                <PenTool className="h-3 w-3 text-[#52525b]" />
+                <span className="text-xs">Notes</span>
+              </button>
+            )}
 
-            {/* Connectors Quick Access */}
-            <button
-              onClick={() => setActiveSection('connectors')}
-              className="hidden xl:flex items-center gap-1.5 rounded-full border border-[#EBE5DC] bg-white hover:bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#18181b] transition-all cursor-pointer shadow-2xs hover:border-[#FF6039]/40"
-              aria-label="Open Data Connectors & Ingestion Hub"
-              title="Data Connectors & Ingestion Hub"
-            >
-              <RadioTower className="h-3 w-3 text-[#FF6039]" />
-              <span className="text-xs">Connectors</span>
-            </button>
+            {/* Sources / Connectors Quick Access (visible in All showcase) */}
+            {activeRole === 'all' && (
+              <button
+                onClick={() => setActiveSection('connectors')}
+                className="hidden xl:flex items-center gap-1.5 rounded-full border border-[#EBE5DC] bg-white hover:bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#18181b] transition-colors cursor-pointer shadow-2xs hover:border-[#FF6039]/40"
+                aria-label="Open Data Connectors & Ingestion Hub"
+                title="Data Connectors & Ingestion Hub"
+              >
+                <RadioTower className="h-3 w-3 text-[#C2410C]" />
+                <span className="text-xs">Sources</span>
+              </button>
+            )}
 
-            {/* AI Studio Action Button */}
+            {/* Prompt AI Engine Quick View Access */}
+            {(activeRole === 'all' || activeRole === 'dev') && (
+              <button
+                type="button"
+                onClick={() => setActiveSection('prompts')}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
+                  activeSection === 'prompts'
+                    ? 'border-[#18181b] bg-[#18181b] text-white'
+                    : 'border-[#EBE5DC] bg-white hover:bg-[#FAF7F2] text-[#18181b] hover:border-[#FF6039]/40'
+                }`}
+                aria-label="Open Prompt AI Engine"
+                title="Open AI Prompt & Multi-LLM Token Engine (@ files & Undo)"
+              >
+                <Zap className={`h-3 w-3 ${activeSection === 'prompts' ? 'text-[#FF6039]' : 'text-[#C2410C]'}`} />
+                <span className="text-xs">Prompt AI</span>
+              </button>
+            )}
+
+            {/* Contextual Ask DevAtlas Action Button */}
             <button
-              onClick={() => setActiveSection('prompts')}
-              className="flex items-center gap-2 rounded-full bg-[#FF6039] hover:bg-[#E54D26] active:scale-95 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:shadow-md transition-all cursor-pointer"
-              aria-label="Open AI Prompt Studio"
-              title="AI Prompt Studio"
+              onClick={() => openStudio(activeRole === 'memory' ? 'all' : activeRole)}
+              className="flex items-center gap-2 rounded-full bg-[#FF6039] hover:bg-[#E54D26] active:scale-95 px-3.5 py-1.5 text-xs font-bold text-[#161616] transition-all cursor-pointer"
+              aria-label="Ask DevAtlas contextual assistant"
+              title="Ask DevAtlas (contextual AI)"
             >
               <img
                 src="/dev-ai.webp"
-                alt="Dev AI"
+                alt="Ask DevAtlas"
                 loading="eager"
                 decoding="async"
-                className="h-4 w-4 object-contain rounded-full bg-white/20 p-0.5"
+                className="h-4 w-4 object-contain rounded-full bg-white/25 p-0.5"
                 style={{ width: 16, height: 16 }}
               />
-              <span className="text-xs hidden sm:inline font-bold">AI Studio</span>
+              <span className="text-xs hidden sm:inline font-bold">Ask DevAtlas</span>
             </button>
 
             <div className="h-4 w-px bg-[#EBE5DC] mx-0.5 hidden sm:block" />
@@ -584,7 +630,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                   <span className="hidden xl:inline text-xs font-semibold text-[#18181b] max-w-[70px] truncate">
                     {profile?.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'User'}
                   </span>
-                  <span className="text-[9px] font-mono font-bold bg-[#FAF7F2] border border-[#EBE5DC] px-1.5 py-0.2 rounded-full text-[#FF6039]">
+                  <span className="text-[10px] font-mono font-semibold bg-[#FAF7F2] border border-[#EBE5DC] px-1.5 py-0.5 rounded-full text-[#C2410C]">
                     {projectRole.toUpperCase()}
                   </span>
                 </button>
@@ -603,9 +649,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               {isUserMenuOpen && user && (
                 <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#EBE5DC] bg-white p-2 shadow-xl z-50 animate-scale-in">
                   <div className="px-3 py-2 border-b border-[#EBE5DC] mb-1">
-                    <p className="text-xs font-bold text-[#161616] truncate">{profile?.displayName || 'DevAtlas User'}</p>
-                    <p className="text-[10px] font-mono text-[#71717a] truncate">{user.email}</p>
-                    <div className="mt-1 inline-flex items-center gap-1 text-[9px] font-mono font-bold bg-[#FAF7F2] border border-[#EBE5DC] px-1.5 py-0.5 rounded text-[#FF6039]">
+                    <p className="text-xs font-semibold text-[#161616] truncate">{profile?.displayName || 'DevAtlas User'}</p>
+                    <p className="text-[11px] font-mono text-[#52525b] truncate">{user.email}</p>
+                    <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono font-semibold bg-[#FAF7F2] border border-[#EBE5DC] px-1.5 py-0.5 rounded text-[#C2410C]">
                       Role: {projectRole.toUpperCase()}
                     </div>
                   </div>
@@ -616,7 +662,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     }}
                     className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-[#161616] hover:bg-[#FAF7F2] transition-colors"
                   >
-                    <UserCircle className="h-3.5 w-3.5 text-[#71717a]" />
+                    <UserCircle className="h-3.5 w-3.5 text-[#52525b]" />
                     <span>Switch Profile / Demo</span>
                   </button>
                   <button
@@ -651,13 +697,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                   <FolderKanban className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#171717]">New Project Workspace</h3>
-                  <p className="text-xs text-[#8f8f8f]">Create an isolated workspace or import from a GitHub repository</p>
+                  <h3 className="text-base font-semibold text-[#161616]">New Project Workspace</h3>
+                  <p className="text-xs text-[#52525b]">Create an isolated workspace or import from a GitHub repository</p>
                 </div>
               </div>
               <button
                 onClick={() => setIsCreateModalOpen(false)}
-                className="p-1 rounded-[6px] text-[#8f8f8f] hover:text-[#171717] hover:bg-[#f5f5f5]"
+                aria-label="Close modal"
+                className="p-1 rounded-[6px] text-[#52525b] hover:text-[#161616] hover:bg-[#f5f5f5]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -668,10 +715,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <button
                 type="button"
                 onClick={() => setCreationMode('github')}
-                className={`flex-1 flex items-center justify-center gap-2 rounded-[6px] py-1.5 text-xs font-medium transition-all ${
+                className={`flex-1 flex items-center justify-center gap-2 rounded-[6px] py-1.5 text-xs font-semibold transition-all ${
                   creationMode === 'github'
-                    ? 'bg-white text-[#171717] font-semibold shadow-xs border border-[#ebebeb]'
-                    : 'text-[#8f8f8f] hover:text-[#171717]'
+                    ? 'bg-white text-[#161616] shadow-xs border border-[#ebebeb]'
+                    : 'text-[#52525b] hover:text-[#161616]'
                 }`}
               >
                 <Github className="h-3.5 w-3.5" />
@@ -680,10 +727,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <button
                 type="button"
                 onClick={() => setCreationMode('manual')}
-                className={`flex-1 flex items-center justify-center gap-2 rounded-[6px] py-1.5 text-xs font-medium transition-all ${
+                className={`flex-1 flex items-center justify-center gap-2 rounded-[6px] py-1.5 text-xs font-semibold transition-all ${
                   creationMode === 'manual'
-                    ? 'bg-white text-[#171717] font-semibold shadow-xs border border-[#ebebeb]'
-                    : 'text-[#8f8f8f] hover:text-[#171717]'
+                    ? 'bg-white text-[#161616] shadow-xs border border-[#ebebeb]'
+                    : 'text-[#52525b] hover:text-[#161616]'
                 }`}
               >
                 <PenTool className="h-3.5 w-3.5" />
@@ -698,11 +745,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <div className="space-y-3">
                   {/* Input 1: GitHub Repo URL */}
                   <div>
-                    <label className="block text-xs font-mono text-[#71717a] uppercase tracking-wider mb-1.5 font-semibold">
+                    <label className="type-label block text-xs font-mono text-[#52525b] uppercase mb-1.5 font-semibold">
                       1. GitHub Repository URL *
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-[#71717a]">
+                      <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-[#52525b]">
                         <Github className="h-4 w-4" />
                       </div>
                       <input
@@ -724,10 +771,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                   {/* Input 2: Live Deployed Application URL */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-mono text-[#71717a] uppercase tracking-wider font-semibold">
+                      <label className="type-label block text-xs font-mono text-[#52525b] uppercase font-semibold">
                         2. Live Deployed Link (Web Scraping & Prober)
                       </label>
-                      <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-semibold">
+                      <span className="text-[11px] font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-semibold">
                         Live DOM & Sentiment Extractor
                       </span>
                     </div>
@@ -749,7 +796,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         className="w-full rounded-xl border border-[#EBE5DC] bg-[#FAF7F2] pl-9 pr-3 py-2.5 text-xs font-mono text-[#18181b] focus:border-[#FF6039] focus:bg-white focus:outline-none transition-all shadow-2xs"
                       />
                     </div>
-                    <p className="text-[11px] text-[#71717a] mt-1 font-sans">
+                    <p className="text-xs text-[#52525b] mt-1 font-sans">
                       DevAtlas will scrape the live DOM, inspect OpenGraph metadata, measure response latency, extract design system tokens, and populate cross-role project memory.
                     </p>
                   </div>
@@ -762,14 +809,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                       className="flex items-center justify-between w-full text-left cursor-pointer group"
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-white border border-[#EBE5DC] text-[#FF6039] group-hover:border-[#FF6039] transition-colors shadow-2xs">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-white border border-[#EBE5DC] text-[#C2410C] group-hover:border-[#FF6039] transition-colors shadow-2xs">
                           <Share2 className="h-3.5 w-3.5" />
                         </div>
                         <div>
-                          <span className="block text-xs font-mono font-bold text-[#18181b] uppercase tracking-wider">
+                          <span className="block text-xs font-mono font-semibold text-[#18181b] uppercase tracking-wider">
                             3. Socials & Community Channels (Optional)
                           </span>
-                          <span className="block text-[11px] text-[#71717a] font-sans">
+                          <span className="block text-xs text-[#52525b] font-sans">
                             Connect Twitter/X, Discord, Figma, and Docs to scrape community feedback & specs
                           </span>
                         </div>
@@ -777,12 +824,12 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
                       <div className="flex items-center gap-2">
                         {(twitterUrl || discordUrl || figmaUrl || docsUrl) && (
-                          <span className="text-[10px] font-mono font-bold text-[#FF6039] bg-[#FF6039]/10 px-2 py-0.5 rounded-full border border-[#FF6039]/20">
+                          <span className="text-[11px] font-mono font-semibold text-[#C2410C] bg-[#FF6039]/10 px-2 py-0.5 rounded-full border border-[#FF6039]/20">
                             {[twitterUrl, discordUrl, figmaUrl, docsUrl].filter(Boolean).length} Connected
                           </span>
                         )}
                         <ChevronDown
-                          className={`h-4 w-4 text-[#71717a] transition-transform duration-200 ${
+                          className={`h-4 w-4 text-[#52525b] transition-transform duration-200 ${
                             isSocialsExpanded ? 'rotate-180' : ''
                           }`}
                         />
@@ -793,7 +840,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-[#EBE5DC]/70 animate-fade-in">
                         {/* Twitter / X */}
                         <div>
-                          <label className="block text-[11px] font-mono text-[#71717a] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
+                          <label className="block text-[11px] font-mono text-[#52525b] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
                             <span className="font-bold text-[#18181b]">𝕏</span>
                             <span>Twitter / X Profile</span>
                           </label>
@@ -808,7 +855,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
                         {/* Discord */}
                         <div>
-                          <label className="block text-[11px] font-mono text-[#71717a] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
+                          <label className="block text-[11px] font-mono text-[#52525b] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
                             <MessageSquare className="h-3 w-3 text-[#5865F2]" />
                             <span>Discord Server / Invite</span>
                           </label>
@@ -823,7 +870,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
                         {/* Figma */}
                         <div>
-                          <label className="block text-[11px] font-mono text-[#71717a] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
+                          <label className="block text-[11px] font-mono text-[#52525b] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
                             <PenTool className="h-3 w-3 text-[#F24E1E]" />
                             <span>Figma Specs / Team</span>
                           </label>
@@ -838,7 +885,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
                         {/* Docs */}
                         <div>
-                          <label className="block text-[11px] font-mono text-[#71717a] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
+                          <label className="block text-[11px] font-mono text-[#52525b] uppercase tracking-wider mb-1 font-semibold flex items-center gap-1.5">
                             <BookOpen className="h-3 w-3 text-emerald-600" />
                             <span>Documentation Hub</span>
                           </label>
@@ -881,10 +928,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 {/* 1-Click Paired Presets */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-mono text-[#71717a] font-semibold uppercase tracking-wider">
+                    <span className="text-[11px] font-mono text-[#52525b] font-semibold uppercase tracking-wider">
                       One-Click Demo Presets (Repo + Live Deployed Link + Socials):
                     </span>
-                    <span className="text-[10px] text-[#71717a] font-sans">Click to test instant ingestion</span>
+                    <span className="text-xs text-[#52525b] font-sans">Click to test instant ingestion</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {DEMO_PRESETS.map((sample) => (
@@ -904,25 +951,25 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         className="rounded-xl border border-[#EBE5DC] bg-white p-2.5 text-left hover:border-[#FF6039]/50 hover:bg-[#FAF7F2] transition-all group shadow-2xs cursor-pointer"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-[#18181b] group-hover:text-[#FF6039] transition-colors">
+                          <span className="text-xs font-semibold text-[#18181b] group-hover:text-[#C2410C] transition-colors">
                             {sample.label}
                           </span>
-                          <span className="text-[9px] font-mono font-semibold bg-[#FAF7F2] text-[#71717a] px-1.5 py-0.5 rounded-md border border-[#EBE5DC]">
+                          <span className="text-[10px] font-mono font-semibold bg-[#FAF7F2] text-[#52525b] px-1.5 py-0.5 rounded-md border border-[#EBE5DC]">
                             {sample.badge}
                           </span>
                         </div>
                         {sample.deploy ? (
-                          <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono text-[#71717a] truncate">
-                            <Globe className="h-3 w-3 text-emerald-600 shrink-0" />
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-mono text-[#52525b] truncate">
+                            <Globe className="h-3 w-3 text-emerald-700 shrink-0" />
                             <span className="truncate">{sample.deploy}</span>
                           </div>
                         ) : (
-                          <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono text-[#71717a] truncate">
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-mono text-[#52525b] truncate">
                             <Github className="h-3 w-3 shrink-0 text-[#18181b]" />
                             <span className="truncate">GitHub Repository (Standalone)</span>
                           </div>
                         )}
-                        <div className="mt-0.5 text-[10px] text-[#a1a1aa] font-sans">
+                        <div className="mt-0.5 text-[11px] text-[#52525b] font-sans">
                           {sample.stack}
                         </div>
                         {sample.socials && Object.values(sample.socials).some(Boolean) && (
@@ -998,13 +1045,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                           <span className="font-sans text-xs font-bold text-[#18181b]">
                             Multi-Role Ingestion & Web Scraping Complete
                           </span>
-                          <p className="text-[10px] font-mono text-[#71717a]">
+                          <p className="text-[10px] font-mono text-[#52525b]">
                             Synthesized cross-role intelligence for 6 roles
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 text-xs font-mono text-[#71717a]">
+                      <div className="flex items-center gap-3 text-xs font-mono text-[#52525b]">
                         <span className="flex items-center gap-1 bg-[#FAF7F2] px-2 py-0.5 rounded-md border border-[#EBE5DC]">
                           <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
                           {analyzedResult.starsCount.toLocaleString()}
@@ -1013,7 +1060,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                           <GitFork className="h-3 w-3" />
                           {analyzedResult.forksCount.toLocaleString()}
                         </span>
-                        <span className="flex items-center gap-1 bg-[#FAF7F2] px-2 py-0.5 rounded-md border border-[#EBE5DC] text-[#FF6039]">
+                        <span className="flex items-center gap-1 bg-[#FAF7F2] px-2 py-0.5 rounded-md border border-[#EBE5DC] text-[#C2410C]">
                           <AlertCircle className="h-3 w-3" />
                           {analyzedResult.openIssuesCount} issues
                         </span>
@@ -1149,16 +1196,16 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     {/* Project Overview */}
                     <div className="grid grid-cols-3 gap-3 text-xs font-mono">
                       <div className="col-span-2">
-                        <span className="text-[10px] text-[#71717a] uppercase font-semibold">Workspace Name</span>
+                        <span className="text-[11px] text-[#52525b] uppercase font-semibold">Workspace Name</span>
                         <p className="font-sans font-bold text-base text-[#18181b]">{analyzedResult.name}</p>
-                        <p className="text-[11px] text-[#71717a]">by {analyzedResult.owner}</p>
+                        <p className="text-xs text-[#52525b]">by {analyzedResult.owner}</p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#71717a] uppercase font-semibold">Code / Health</span>
-                        <p className="font-mono font-bold text-lg text-[#FF6039]">
+                        <span className="text-[11px] text-[#52525b] uppercase font-semibold">Code / Health</span>
+                        <p className="font-mono font-bold text-lg text-[#C2410C]">
                           {analyzedResult.code}
                         </p>
-                        <span className="text-[11px] text-emerald-600 font-semibold">
+                        <span className="text-xs text-emerald-800 font-semibold">
                           {analyzedResult.metrics.compositeHealth}% Composite Score
                         </span>
                       </div>
@@ -1174,7 +1221,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs font-mono">
                         <div className="bg-white p-2.5 rounded-lg border border-[#EBE5DC]">
-                          <span className="text-[#FF6039] font-bold block mb-1">📊 Product (PM)</span>
+                          <span className="text-[#C2410C] font-semibold block mb-1">📊 Product (PM)</span>
                           <p className="text-[11px] text-[#52525b]">• {analyzedResult.prds.length} PRDs & Criteria</p>
                           <p className="text-[11px] text-[#52525b]">• {analyzedResult.feedback.length} Customer reviews</p>
                           <p className="text-[11px] text-[#52525b]">• {analyzedResult.problemClusters.length} Issue clusters</p>
@@ -1217,7 +1264,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                       <button
                         type="button"
                         onClick={() => setAnalyzedResult(null)}
-                        className="text-xs text-[#71717a] hover:text-[#18181b] font-medium"
+                        className="text-xs text-[#52525b] hover:text-[#18181b] font-medium"
                       >
                         ← Re-enter inputs
                       </button>
@@ -1239,7 +1286,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <form onSubmit={handleCreateWorkspaceSubmit} className="space-y-4">
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+                    <label className="type-label block text-xs text-[#52525b] uppercase mb-1">
                       Project Name *
                     </label>
                     <input
@@ -1257,7 +1304,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+                    <label className="type-label block text-xs text-[#52525b] uppercase mb-1">
                       Code *
                     </label>
                     <input
@@ -1273,7 +1320,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+                  <label className="type-label block text-xs text-[#52525b] uppercase mb-1">
                     Tagline / Core Value
                   </label>
                   <input
@@ -1287,7 +1334,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+                    <label className="type-label block text-xs text-[#52525b] uppercase mb-1">
                       Target Platform
                     </label>
                     <select
@@ -1302,7 +1349,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+                    <label className="type-label block text-xs text-[#52525b] uppercase mb-1">
                       Initial Version
                     </label>
                     <input
@@ -1316,7 +1363,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+                  <label className="type-label block text-xs text-[#52525b] uppercase mb-1">
                     Tech Stack (Comma-separated)
                   </label>
                   <input
@@ -1329,7 +1376,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+                  <label className="type-label block text-xs text-[#52525b] uppercase mb-1">
                     Architecture Overview / Notes
                   </label>
                   <textarea
@@ -1345,7 +1392,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                   <button
                     type="button"
                     onClick={() => setIsCreateModalOpen(false)}
-                    className="rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-xs text-[#8f8f8f] hover:bg-[#fafafa]"
+                    className="rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-xs font-medium text-[#52525b] hover:bg-[#fafafa] hover:text-[#161616]"
                   >
                     Cancel
                   </button>

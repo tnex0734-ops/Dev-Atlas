@@ -28,7 +28,7 @@ export const UserIssuesView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-[#ee0000]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               AI Problem Clusters & Pipeline Triage
             </h1>
           </div>
@@ -69,7 +69,7 @@ export const UserIssuesView: React.FC = () => {
                     <span className="font-mono text-xs text-[#171717] bg-[#f5f5f5] px-2 py-0.5 rounded-[4px] border border-[#ebebeb] font-medium">
                       {cluster.userCount.toLocaleString()} Users Affected
                     </span>
-                    <span className="text-xs font-mono text-[#8f8f8f]">
+                    <span className="text-xs font-mono text-[#52525b]">
                       {cluster.platform} • {cluster.productArea}
                     </span>
                   </div>
@@ -112,7 +112,7 @@ export const UserIssuesView: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
                   <div className="p-3.5 rounded-[8px] bg-[#fafafa] border border-[#ebebeb] space-y-1">
-                    <span className="text-[#8f8f8f] text-[11px] block font-semibold">LIKELY ROOT CAUSE</span>
+                    <span className="text-[#52525b] text-[11px] block font-semibold">LIKELY ROOT CAUSE</span>
                     <p className="text-[#171717] font-sans text-xs leading-normal">
                       {cluster.aiInsight.likelyCause}
                     </p>
@@ -131,12 +131,12 @@ export const UserIssuesView: React.FC = () => {
                     <TrendingUp className="h-4 w-4 text-[#ee0000]" />
                     <span>Velocity Alert: {cluster.trend}</span>
                   </div>
-                  <span className="text-[#8f8f8f]">{cluster.aiInsight.velocityNote}</span>
+                  <span className="text-[#52525b]">{cluster.aiInsight.velocityNote}</span>
                 </div>
               </div>
 
               {/* Footer */}
-              <div className="mt-5 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-xs font-mono text-[#8f8f8f]">
+              <div className="mt-5 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-xs font-mono text-[#52525b]">
                 <div>
                   Cluster Owner: <span className="text-[#171717] font-medium">{cluster.owner}</span> • Latest: {cluster.latestOccurrence}
                 </div>
@@ -144,7 +144,7 @@ export const UserIssuesView: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <button
                     onClick={() => setActiveSection('feedback')}
-                    className="hover:text-[#171717] text-[#8f8f8f] transition-colors"
+                    className="hover:text-[#171717] text-[#52525b] transition-colors"
                   >
                     Inspect Raw Reviews
                   </button>

@@ -19,7 +19,7 @@ export const FigmaSpecsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Figma Frame Specs Inspector
             </h1>
           </div>
@@ -52,9 +52,9 @@ export const FigmaSpecsView: React.FC = () => {
                 <h3 className="mt-1 font-sans font-semibold text-lg text-[#171717]">
                   {spec.frameName}
                 </h3>
-                <p className="text-xs text-[#8f8f8f] font-mono">Component: {spec.componentName}</p>
+                <p className="text-xs text-[#52525b] font-mono">Component: {spec.componentName}</p>
               </div>
-              <span className="text-[11px] font-mono text-[#8f8f8f]">
+              <span className="text-[11px] font-mono text-[#52525b]">
                 Synced: {spec.lastSynced}
               </span>
             </div>
@@ -62,19 +62,19 @@ export const FigmaSpecsView: React.FC = () => {
             {/* Spec Attributes */}
             <div className="grid grid-cols-2 gap-3 text-xs font-mono">
               <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                <span className="text-[#8f8f8f] text-[10px] block font-semibold">BOUNDS / DIMENSIONS</span>
+                <span className="text-[#52525b] text-[10px] block font-semibold">BOUNDS / DIMENSIONS</span>
                 <span className="text-[#171717]">{spec.specs.dimensions}</span>
               </div>
               <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                <span className="text-[#8f8f8f] text-[10px] block font-semibold">PADDING & INSETS</span>
+                <span className="text-[#52525b] text-[10px] block font-semibold">PADDING & INSETS</span>
                 <span className="text-[#171717]">{spec.specs.padding}</span>
               </div>
               <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                <span className="text-[#8f8f8f] text-[10px] block font-semibold">CORNER RADII</span>
+                <span className="text-[#52525b] text-[10px] block font-semibold">CORNER RADII</span>
                 <span className="text-[#171717]">{spec.specs.radius}</span>
               </div>
               <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                <span className="text-[#8f8f8f] text-[10px] block font-semibold">TYPOGRAPHY TOKEN</span>
+                <span className="text-[#52525b] text-[10px] block font-semibold">TYPOGRAPHY TOKEN</span>
                 <span className="text-[#171717]">{spec.specs.typographyToken}</span>
               </div>
             </div>

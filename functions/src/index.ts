@@ -447,3 +447,211 @@ export const scrapeSiteMetadata = onCall<ScrapeSiteRequest>(async (request) => {
     };
   }
 });
+
+// ---------------------------------------------------------------------------
+// 4. Isolated HR Domain Capability Verifier & Privileged Action Handlers
+// ---------------------------------------------------------------------------
+async function verifyHRAccess(
+  tenantId: string,
+  uid: string,
+  requiredCapability: string
+): Promise<{ capabilities: string[] }> {
+  const memberSnap = await db.doc(`orgs/${tenantId}/hrMembers/${uid}`).get();
+  if (!memberSnap.exists) {
+    throw new HttpsError('permission-denied', 'HR membership record not found for tenant.');
+  }
+  const data = memberSnap.data();
+  if (data?.role !== 'hr') {
+    throw new HttpsError('permission-denied', 'Non-HR project roles cannot access HR endpoints.');
+  }
+  const caps: string[] = Array.isArray(data?.capabilities) ? data.capabilities : [];
+  if (!caps.includes(requiredCapability)) {
+    throw new HttpsError('permission-denied', `Missing required HR capability: ${requiredCapability}`);
+  }
+  return { capabilities: caps };
+}
+
+interface SubmitHRBatchEmailRequest {
+  tenantId: string;
+  batchId: string;
+  idempotencyKey: string;
+  provider: 'gmail-api' | 'microsoft-graph';
+  recipientCount: number;
+  humanConfirmed: boolean;
+  isRejectionBatch: boolean;
+  rejectionConfirmed: boolean;
+}
+
+export const submitHRBatchEmailJob = onCall<SubmitHRBatchEmailRequest>(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Authentication required for HR communications.');
+  }
+  const { tenantId, batchId, idempotencyKey, provider, humanConfirmed, isRejectionBatch, rejectionConfirmed } =
+    request.data;
+  if (!tenantId || !batchId || !idempotencyKey) {
+    throw new HttpsError('invalid-argument', 'tenantId, batchId, and idempotencyKey are required.');
+  }
+
+  await verifyHRAccess(tenantId, request.auth.uid, 'hr.email.send');
+
+  if (!humanConfirmed || (isRejectionBatch && !rejectionConfirmed)) {
+    throw new HttpsError('failed-precondition', 'Explicit human confirmation required before sending.');
+  }
+
+  const idemRef = db.doc(`orgs/${tenantId}/hrEmailJobs/${idempotencyKey}`);
+  const existing = await idemRef.get();
+  if (existing.exists) {
+    return { status: 'deduplicated', idempotencyKey };
+  }
+
+  if (provider === 'gmail-api' && !process.env.GMAIL_OAUTH_CLIENT_ID) {
+    throw new HttpsError('failed-precondition', 'Gmail API OAuth credentials are not configured.');
+  }
+  if (provider === 'microsoft-graph' && !process.env.MS_GRAPH_CLIENT_ID) {
+    throw new HttpsError('failed-precondition', 'Microsoft Graph OAuth credentials are not configured.');
+  }
+
+  await idemRef.set({
+    batchId,
+    idempotencyKey,
+    provider,
+    actorUid: request.auth.uid,
+    status: 'queued',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  return { status: 'queued', idempotencyKey };
+});
+
+// ---------------------------------------------------------------------------
+// 5. Meeting Intelligence -> Google Docs & Drive DOCX Sync (Cloud Functions v2)
+// Note: requires GOOGLE_DOCS_* secrets via `firebase functions:secrets:set`
+// ---------------------------------------------------------------------------
+interface GoogleDocMetadataRequest {
+  projectId: string;
+  fileId: string;
+}
+
+const GOOGLE_FILE_ID_REGEX = /^[A-Za-z0-9_-]{10,128}$/;
+
+export const syncGoogleDocumentMetadata = onCall<GoogleDocMetadataRequest>(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Authentication required to access linked Google documents.');
+  }
+  const { projectId, fileId } = request.data;
+  if (!projectId || !fileId || !GOOGLE_FILE_ID_REGEX.test(fileId)) {
+    throw new HttpsError('invalid-argument', 'Valid projectId and Google fileId are required.');
+  }
+  await verifyProjectAccess(projectId, request.auth.uid);
+
+  const token = process.env.GOOGLE_DOCS_OAUTH_ACCESS_TOKEN;
+  if (!token) {
+    throw new HttpsError(
+      'failed-precondition',
+      'GOOGLE_DOCS_OAUTH_ACCESS_TOKEN secret is not configured in Cloud Functions.'
+    );
+  }
+
+  const fields = encodeURIComponent(
+    'id,name,mimeType,modifiedTime,headRevisionId,webViewLink,owners(displayName,emailAddress),capabilities(canEdit)'
+  );
+  const resp = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=${fields}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (!resp.ok) {
+    throw new HttpsError(
+      resp.status === 403 || resp.status === 404 ? 'permission-denied' : 'internal',
+      `Drive metadata lookup failed (HTTP ${resp.status}).`
+    );
+  }
+  return await resp.json();
+});
+
+interface ApplyGoogleDocsUpdateRequest {
+  projectId: string;
+  meetingId: string;
+  fileId: string;
+  idempotencyKey: string;
+  humanConfirmed: boolean;
+  batchPayload: {
+    requests: Array<Record<string, unknown>>;
+    writeControl: { requiredRevisionId: string };
+  };
+}
+
+export const applyGoogleDocsUpdate = onCall<ApplyGoogleDocsUpdateRequest>(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Authentication required to update linked documents.');
+  }
+  const { projectId, meetingId, fileId, idempotencyKey, humanConfirmed, batchPayload } = request.data;
+  if (!projectId || !meetingId || !fileId || !GOOGLE_FILE_ID_REGEX.test(fileId) || !idempotencyKey) {
+    throw new HttpsError('invalid-argument', 'Missing required document sync parameters.');
+  }
+  if (!humanConfirmed) {
+    throw new HttpsError('failed-precondition', 'Explicit human approval is required.');
+  }
+  await verifyProjectAccess(projectId, request.auth.uid);
+
+  const idemDocRef = db.doc(`projects/${projectId}/documentSyncEvents/${idempotencyKey}`);
+  const existing = await idemDocRef.get();
+  if (existing.exists && existing.data()?.status === 'published') {
+    return {
+      success: true,
+      duplicateSkipped: true,
+      newRevisionId: existing.data()?.externalRevisionAfter,
+      verified: true,
+    };
+  }
+
+  const token = process.env.GOOGLE_DOCS_OAUTH_ACCESS_TOKEN;
+  if (!token) {
+    throw new HttpsError(
+      'failed-precondition',
+      'GOOGLE_DOCS_OAUTH_ACCESS_TOKEN secret is not configured in Cloud Functions.'
+    );
+  }
+
+  const updateResp = await fetch(
+    `https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}:batchUpdate`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(batchPayload),
+    }
+  );
+  if (updateResp.status === 409 || updateResp.status === 412) {
+    throw new HttpsError('aborted', 'Revision conflict detected in Google Docs. Refresh and re-review.');
+  }
+  if (!updateResp.ok) {
+    throw new HttpsError('internal', `Google Docs batchUpdate failed (HTTP ${updateResp.status}).`);
+  }
+
+  const verifyResp = await fetch(
+    `https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  const verifiedDoc = verifyResp.ok ? ((await verifyResp.json()) as { revisionId?: string }) : {};
+  const newRevisionId = verifiedDoc.revisionId || batchPayload.writeControl.requiredRevisionId;
+
+  await idemDocRef.set({
+    meetingId,
+    fileId,
+    idempotencyKey,
+    actorUid: request.auth.uid,
+    externalRevisionBefore: batchPayload.writeControl.requiredRevisionId,
+    externalRevisionAfter: newRevisionId,
+    status: 'published',
+    verificationStatus: verifyResp.ok ? 'verified' : 'unverified',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  return {
+    success: true,
+    newRevisionId,
+    verified: verifyResp.ok,
+  };
+});

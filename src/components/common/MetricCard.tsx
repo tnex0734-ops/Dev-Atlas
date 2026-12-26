@@ -47,11 +47,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     >
       <div className="flex items-start justify-between">
         <div>
-          <p className={`text-xs font-sans font-semibold uppercase tracking-wider ${isLevel3 ? 'text-neutral-400' : 'text-[#71717a]'}`}>
+          <p className={`text-sm font-sans font-medium ${isLevel3 ? 'text-neutral-300' : 'text-[#52525b]'}`}>
             {title}
           </p>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className={`font-sans tabular-nums text-2xl font-bold tracking-tight sm:text-3xl ${isLevel3 ? 'text-white' : 'text-[#18181b]'}`}>
+            <span className={`font-sans tabular-nums text-2xl font-semibold tracking-tight sm:text-3xl ${isLevel3 ? 'text-white' : 'text-[#18181b]'}`}>
               {value}
             </span>
           </div>
@@ -89,7 +89,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       {(subtitle || change) && (
         <div className={`mt-3 flex items-center justify-between text-xs pt-2 border-t ${isLevel3 ? 'border-[#2e2e2e]' : 'border-[#f4f4f5]'}`}>
           {subtitle && (
-            <span className={`truncate max-w-[200px] text-xs font-sans ${isLevel3 ? 'text-neutral-400' : 'text-[#71717a]'}`}>
+            <span className={`truncate max-w-[200px] text-xs font-sans ${isLevel3 ? 'text-neutral-300' : 'text-[#52525b]'}`}>
               {subtitle}
             </span>
           )}
@@ -100,7 +100,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                   ? 'text-emerald-700'
                   : changeType === 'down'
                   ? 'text-rose-700'
-                  : isLevel3 ? 'text-neutral-400' : 'text-[#71717a]'
+                  : isLevel3 ? 'text-neutral-300' : 'text-[#52525b]'
               }`}
             >
               {changeType === 'up' && <TrendingUp className="h-3 w-3" />}

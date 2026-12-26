@@ -24,7 +24,7 @@ export const BuildsSandboxView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Terminal className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               CI/CD Builds & Sandbox Artifacts
             </h1>
           </div>
@@ -71,7 +71,7 @@ export const BuildsSandboxView: React.FC = () => {
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 text-xs font-mono text-[#8f8f8f]">
+              <div className="flex items-center gap-4 text-xs font-mono text-[#52525b]">
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" /> {build.duration}
                 </span>
@@ -84,17 +84,17 @@ export const BuildsSandboxView: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
               <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                <span className="text-[#8f8f8f] text-[10px] block">BRANCH / TARGET</span>
+                <span className="text-[#52525b] text-[10px] block">BRANCH / TARGET</span>
                 <span className="text-[#171717] font-medium">{build.branch}</span>
               </div>
               <div className="p-3 rounded-[6px] bg-[#fafafa] border border-[#ebebeb]">
-                <span className="text-[#8f8f8f] text-[10px] block">TRIGGER EVENT</span>
+                <span className="text-[#52525b] text-[10px] block">TRIGGER EVENT</span>
                 <span className="text-[#171717] font-medium">{build.trigger}</span>
               </div>
             </div>
 
             <div className="pt-2 flex items-center justify-between">
-              <span className="text-xs font-mono text-[#8f8f8f] truncate max-w-md">
+              <span className="text-xs font-mono text-[#52525b] truncate max-w-md">
                 Sandbox: {build.sandboxUrl}
               </span>
               <button

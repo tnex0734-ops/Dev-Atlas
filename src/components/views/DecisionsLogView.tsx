@@ -81,7 +81,7 @@ export const DecisionsLogView: React.FC = () => {
             <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#161616] text-[#FF6039]">
               <Scale className="h-4 w-4" />
             </div>
-            <h1 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[#161616]">
+            <h1 className="type-page-title text-[#18181b]">
               Permanent Project Decision Log (ADRs)
             </h1>
           </div>
@@ -139,7 +139,7 @@ export const DecisionsLogView: React.FC = () => {
       <div className="space-y-6">
         {filteredDecisions.length === 0 ? (
           <div className="rounded-[12px] border border-dashed border-[#e5e7eb] bg-white p-12 text-center">
-            <Scale className="h-10 w-10 text-[#a1a1aa] mx-auto mb-3" />
+            <Scale className="h-10 w-10 text-[#52525b] mx-auto mb-3" />
             <h3 className="text-sm font-bold text-[#161616]">No Decisions in this Category</h3>
             <p className="text-xs text-[#525252] mt-1 max-w-md mx-auto">
               Record decisions or ingest meeting transcripts to extract Technical ADRs and team agreements.
@@ -199,7 +199,7 @@ export const DecisionsLogView: React.FC = () => {
                     deleteDecision(dec.id);
                   }
                 }}
-                className="text-[#a1a1aa] hover:text-red-600 p-1 rounded hover:bg-red-50 cursor-pointer self-start"
+                className="text-[#52525b] hover:text-red-600 p-1 rounded hover:bg-red-50 cursor-pointer self-start"
                 title="Delete decision"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -253,7 +253,7 @@ export const DecisionsLogView: React.FC = () => {
                 {dec.relatedTaskCode && (
                   <button
                     onClick={() => setActiveSection('tasks')}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#FF6039] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#C2410C] hover:underline cursor-pointer"
                   >
                     <span>Downstream Implementation: <strong>{dec.relatedTaskCode}</strong></span>
                     <ArrowRight className="h-3 w-3" />

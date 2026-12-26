@@ -128,7 +128,7 @@ export const OverviewView: React.FC = () => {
                 <span className="font-sans text-xs font-bold text-[#18181b] bg-[#FAF7F2] border border-[#EBE5DC] px-2.5 py-0.5 rounded-full">
                   {activeWorkspace.code}
                 </span>
-                <span className="font-sans text-xs text-[#71717a] font-medium">
+                <span className="font-sans text-xs text-[#52525b] font-medium">
                   {activeWorkspace.name} ({activeWorkspace.version}) • {activeWorkspace.activeSprint}
                 </span>
 
@@ -226,7 +226,7 @@ export const OverviewView: React.FC = () => {
               </div>
             </div>
 
-            <h1 className="font-sans text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#18181b]">
+            <h1 className="type-page-title text-[#18181b]">
               Project Progress & Delivery
             </h1>
 
@@ -284,7 +284,7 @@ export const OverviewView: React.FC = () => {
                   <span className="h-1.5 w-1.5 rounded-full bg-[#FF6039] animate-pulse" />
                   Sprint Health
                 </span>
-                <span className="text-[11px] font-mono font-semibold text-[#71717a] bg-white/80 px-2 py-0.5 rounded-md border border-[#FFD6CC]/60">
+                <span className="text-[11px] font-mono font-semibold text-[#52525b] bg-white/80 px-2 py-0.5 rounded-md border border-[#FFD6CC]/60">
                   Target 90%
                 </span>
               </div>
@@ -359,12 +359,12 @@ export const OverviewView: React.FC = () => {
                     {/* Center Metric Display */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
                       <div className="flex items-baseline leading-none">
-                        <span className="font-sans text-xl sm:text-2xl font-black text-[#18181b] tracking-tight tabular-nums">
+                        <span className="font-sans text-xl sm:text-2xl font-bold text-[#18181b] tracking-tight tabular-nums">
                           {metrics.compositeHealth}
                         </span>
-                        <span className="text-xs font-bold text-[#FF6039] ml-0.5">%</span>
+                        <span className="text-xs font-bold text-[#C2410C] ml-0.5">%</span>
                       </div>
-                      <span className="text-[8px] font-mono font-bold uppercase tracking-widest text-[#71717a] mt-0.5">
+                      <span className="text-[9px] font-mono font-semibold uppercase tracking-widest text-[#52525b] mt-0.5">
                         HEALTH
                       </span>
                     </div>
@@ -390,10 +390,10 @@ export const OverviewView: React.FC = () => {
 
             {/* Micro status and footer link */}
             <div className="mt-2 pt-3 border-t border-[#FFD6CC]/70 relative z-10 flex items-center justify-between text-[11px] font-sans">
-              <span className="text-[#71717a] font-mono font-medium">
-                Gate Target: <span className="font-bold text-[#18181b]">90%</span> <span className="text-emerald-700 font-bold">(Cleared)</span>
+              <span className="text-[#52525b] font-mono font-medium">
+                Gate Target: <span className="font-semibold text-[#18181b]">90%</span> <span className="text-emerald-800 font-semibold">(Cleared)</span>
               </span>
-              <div className="flex items-center gap-1 font-semibold text-[#FF6039] group-hover:underline">
+              <div className="flex items-center gap-1 font-semibold text-[#C2410C] group-hover:underline">
                 <span>Inspect Health Matrix</span>
                 <span className="transition-transform duration-200 group-hover:translate-x-1.5">→</span>
               </div>
@@ -418,7 +418,7 @@ export const OverviewView: React.FC = () => {
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   Shipped & Done
                 </span>
-                <span className="text-[11px] font-mono font-semibold text-[#71717a] bg-white/80 px-2 py-0.5 rounded-md border border-emerald-200/60">
+                <span className="text-[11px] font-mono font-semibold text-[#52525b] bg-white/80 px-2 py-0.5 rounded-md border border-emerald-200/60">
                   Sprint 14
                 </span>
               </div>
@@ -485,7 +485,7 @@ export const OverviewView: React.FC = () => {
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                   In Progress
                 </span>
-                <span className="text-[11px] font-mono font-semibold text-[#71717a] bg-white/80 px-2 py-0.5 rounded-md border border-amber-200/60">
+                <span className="text-[11px] font-mono font-semibold text-[#52525b] bg-white/80 px-2 py-0.5 rounded-md border border-amber-200/60">
                   3 PRs Open
                 </span>
               </div>
@@ -612,10 +612,10 @@ export const OverviewView: React.FC = () => {
       {/* ── Team Pulse (Metric Cards) ── */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-sans text-lg font-bold tracking-tight text-[#18181b]">
+          <h2 className="type-section-title text-[#18181b]">
             Team Pulse & Performance
           </h2>
-          <span className="text-xs font-sans font-medium text-[#71717a]">6 Core Vectors</span>
+          <span className="text-xs font-sans font-medium text-[#52525b]">6 Core Vectors</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <MetricCard
@@ -687,8 +687,8 @@ export const OverviewView: React.FC = () => {
         <div className="card-level-1">
           <div className="flex items-center justify-between border-b border-[#e5e7eb] pb-4">
             <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-[#FF6039]" />
-              <h3 className="font-sans font-bold text-[#161616] text-base">Currently Shipping</h3>
+              <GitBranch className="h-4 w-4 text-[#C2410C]" />
+              <h3 className="type-card-title text-lg font-semibold text-[#161616]">Currently Shipping</h3>
             </div>
             <StatusBadge label={`${activePRs.length} Active PRs`} variant="amber" />
           </div>
@@ -726,7 +726,7 @@ export const OverviewView: React.FC = () => {
                     <div className="flex-1 min-w-0 pr-3">
                       <p className="text-xs sm:text-sm font-semibold text-[#161616] truncate">{pr.title}</p>
                       <div className="flex items-center gap-2 mt-1 text-xs text-[#525252]">
-                        <span className="font-mono font-semibold text-[#FF6039]">#{pr.prNumber}</span>
+                        <span className="font-mono font-semibold text-[#C2410C]">#{pr.prNumber}</span>
                         <span>•</span>
                         <span>{pr.author}</span>
                         <span>•</span>
@@ -767,7 +767,7 @@ export const OverviewView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-[#e5e7eb] pb-4">
             <div className="flex items-center gap-2">
               <span className={`flex h-2.5 w-2.5 rounded-full ${activeP0Cluster ? 'bg-[#b91c1c]' : 'bg-[#10b981]'}`} />
-              <h3 className="font-sans font-bold text-[#161616] text-base">
+              <h3 className="type-card-title text-lg font-semibold text-[#161616]">
                 {activeP0Cluster ? 'Critical Blocker (P0)' : 'System Telemetry'}
               </h3>
             </div>
@@ -778,7 +778,7 @@ export const OverviewView: React.FC = () => {
             <div className="mt-4 space-y-3">
               <h4 className="text-base font-bold text-[#161616]">{activeP0Cluster.title}</h4>
               <p className="text-xs sm:text-sm text-[#374151] leading-relaxed bg-[#fafafa] p-3 rounded-[8px] border border-[#e5e7eb]">
-                <span className="text-[#FF6039] font-mono font-bold">DIAGNOSIS & ROOT CAUSE: </span>
+                <span className="text-[#C2410C] font-mono font-semibold">DIAGNOSIS & ROOT CAUSE: </span>
                 {activeP0Cluster.aiSummary}
               </p>
               <div className="grid grid-cols-2 gap-3 text-xs font-mono">
@@ -827,7 +827,7 @@ export const OverviewView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-[#e5e7eb] pb-4">
             <div className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4 text-[#161616]" />
-              <h3 className="font-sans font-bold text-[#161616] text-base">Feedback Sources</h3>
+              <h3 className="type-card-title text-lg font-semibold text-[#161616]">Feedback Sources</h3>
             </div>
             <StatusBadge label={`${feedback.length} Reviews`} variant="neutral" />
           </div>
@@ -865,7 +865,7 @@ export const OverviewView: React.FC = () => {
                         <span className="flex items-center gap-1 font-medium"><span className="h-1.5 w-1.5 rounded-full bg-[#b91c1c] inline-block" /> {data.negative} negative</span>
                       </div>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#FF6039] transition-colors shrink-0" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[#52525b] group-hover:text-[#C2410C] transition-colors shrink-0" />
                   </button>
                 );
               })}
@@ -877,11 +877,11 @@ export const OverviewView: React.FC = () => {
           <div className="flex items-center justify-between mb-2 px-1">
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-[#FF6039]" />
-              <h3 className="font-sans font-bold text-[#161616] text-base">Recent Discussions & Syncs</h3>
+              <h3 className="type-card-title text-lg font-semibold text-[#161616]">Recent Discussions & Syncs</h3>
             </div>
             <button
               onClick={() => setActiveSection('meetings')}
-              className="text-xs font-mono font-semibold text-[#525252] hover:text-[#FF6039] flex items-center gap-1 cursor-pointer"
+              className="text-xs font-mono font-semibold text-[#52525b] hover:text-[#C2410C] flex items-center gap-1 cursor-pointer"
             >
               <span>View All Syncs ({meetings.length})</span>
               <ArrowRight className="h-3 w-3" />
@@ -903,8 +903,8 @@ export const OverviewView: React.FC = () => {
       <div className="card-level-1">
         <div className="flex items-center justify-between border-b border-[#e5e7eb] pb-4 mb-4">
           <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-[#FF6039]" />
-            <h3 className="font-sans font-bold text-[#161616] text-base">Key Decisions Log</h3>
+            <Scale className="h-4 w-4 text-[#C2410C]" />
+            <h3 className="type-card-title text-lg font-semibold text-[#161616]">Key Decisions Log</h3>
           </div>
           <button
             onClick={() => setActiveSection('decisions')}
@@ -923,10 +923,10 @@ export const OverviewView: React.FC = () => {
               className="rounded-[8px] bg-[#fafafa] border border-[#e5e7eb] p-4 hover:border-[#161616] transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between border-b border-[#ebebeb] pb-2">
-                <span className="font-mono text-xs font-bold text-[#FF6039]">{decision.decisionCode}</span>
-                <span className="text-xs font-mono text-[#525252]">{decision.date}</span>
+                <span className="font-mono text-xs font-semibold text-[#C2410C]">{decision.decisionCode}</span>
+                <span className="text-xs font-mono text-[#52525b] tabular-nums">{decision.date}</span>
               </div>
-              <h4 className="mt-2 text-sm font-bold text-[#161616] group-hover:text-[#FF6039] transition-colors truncate">
+              <h4 className="mt-2 text-sm font-semibold text-[#161616] group-hover:text-[#C2410C] transition-colors truncate">
                 {decision.title}
               </h4>
               <p className="mt-1 text-xs text-[#525252] line-clamp-2 leading-relaxed">
@@ -943,10 +943,10 @@ export const OverviewView: React.FC = () => {
 
       {/* ── 8-Stage Development Lifecycle ── */}
       <div className="card-level-1">
-        <h3 className="font-sans font-bold text-[#161616] text-base mb-1">
+        <h3 className="type-card-title text-lg font-semibold text-[#161616] mb-1">
           Development Lifecycle
         </h3>
-        <p className="text-xs text-[#525252] mb-5">
+        <p className="text-xs text-[#52525b] mb-5">
           Every stage feeds context forward and records project rationale into persistent memory.
         </p>
 

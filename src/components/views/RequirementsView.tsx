@@ -66,11 +66,11 @@ export const RequirementsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Requirements & PRD Hub
             </h1>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#8f8f8f]">
+          <p className="mt-1 text-xs sm:text-sm text-[#52525b]">
             Structured PRDs with testable acceptance criteria, business impact scoring, and linked sprint tasks.
           </p>
         </div>
@@ -91,14 +91,14 @@ export const RequirementsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: PRD Selector List */}
         <div className="lg:col-span-5 space-y-3">
-          <span className="text-xs font-mono text-[#8f8f8f] uppercase tracking-wider block mb-2">
+          <span className="text-xs font-mono text-[#52525b] uppercase tracking-wider block mb-2">
             Active PRD Specifications ({prds.length})
           </span>
           {prds.length === 0 ? (
             <div className="rounded-[12px] border border-dashed border-[#ebebeb] bg-white p-8 text-center">
               <FileText className="h-8 w-8 text-[#a1a1a1] mx-auto mb-2" />
               <p className="text-xs font-semibold text-[#171717]">No PRDs In This Workspace</p>
-              <p className="text-[11px] text-[#8f8f8f] mt-1">Import a GitHub repo or click "+ New PRD" to author specifications.</p>
+              <p className="text-[11px] text-[#52525b] mt-1">Import a GitHub repo or click "+ New PRD" to author specifications.</p>
               <button
                 onClick={() => setCreateModalOpen(true)}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-[6px] bg-[#171717] px-3 py-1.5 text-xs text-white"
@@ -127,7 +127,7 @@ export const RequirementsView: React.FC = () => {
                       </span>
                       <StatusBadge label={prd.priority} variant={prd.priority === 'P0' ? 'red' : 'amber'} size="sm" />
                     </div>
-                    <span className="text-[11px] font-mono text-[#8f8f8f]">{prd.targetRelease}</span>
+                    <span className="text-[11px] font-mono text-[#52525b]">{prd.targetRelease}</span>
                   </div>
 
                   <h4 className="mt-2 text-sm font-semibold text-[#171717]">
@@ -138,7 +138,7 @@ export const RequirementsView: React.FC = () => {
                     {prd.problemStatement}
                   </p>
 
-                  <div className="mt-3 pt-2 border-t border-[#f2f2f2] flex items-center justify-between text-[11px] font-mono text-[#8f8f8f]">
+                  <div className="mt-3 pt-2 border-t border-[#f2f2f2] flex items-center justify-between text-[11px] font-mono text-[#52525b]">
                     <div className="flex items-center gap-2">
                       <span>{prd.stage}</span>
                       <MemoryTrigger entityType="prd" entityId={prd.id} variant="compact" />
@@ -170,12 +170,12 @@ export const RequirementsView: React.FC = () => {
                     <StatusBadge label={selectedPRD.stage} variant="neutral" />
                     <MemoryTrigger entityType="prd" entityId={selectedPRD.id} variant="button" label="Why this changed" />
                   </div>
-                  <span className="text-xs font-mono text-[#8f8f8f]">
+                  <span className="text-xs font-mono text-[#52525b]">
                     Updated: {selectedPRD.lastUpdated}
                   </span>
                 </div>
 
-                <h2 className="mt-3 font-sans text-xl sm:text-2xl font-semibold tracking-[-0.4px] text-[#171717]">
+                <h2 className="mt-3 type-card-title text-xl sm:text-2xl font-semibold text-[#18181b]">
                   {selectedPRD.title}
                 </h2>
               </div>
@@ -183,15 +183,15 @@ export const RequirementsView: React.FC = () => {
               {/* Cross-functional Leads */}
               <div className="grid grid-cols-3 gap-3 rounded-[8px] bg-[#fafafa] p-3.5 border border-[#ebebeb] text-xs font-mono">
                 <div>
-                  <span className="text-[#8f8f8f] block text-[10px]">LEAD PM</span>
+                  <span className="text-[#52525b] block text-[10px]">LEAD PM</span>
                   <span className="text-[#171717] font-semibold">{selectedPRD.leadPM}</span>
                 </div>
                 <div>
-                  <span className="text-[#8f8f8f] block text-[10px]">LEAD DESIGNER</span>
+                  <span className="text-[#52525b] block text-[10px]">LEAD DESIGNER</span>
                   <span className="text-[#171717] font-semibold">{selectedPRD.leadDesigner}</span>
                 </div>
                 <div>
-                  <span className="text-[#8f8f8f] block text-[10px]">LEAD DEVELOPER</span>
+                  <span className="text-[#52525b] block text-[10px]">LEAD DEVELOPER</span>
                   <span className="text-[#171717] font-semibold">{selectedPRD.leadDev}</span>
                 </div>
               </div>
@@ -278,7 +278,7 @@ export const RequirementsView: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="rounded-[12px] border border-[#ebebeb] bg-white p-12 text-center text-[#8f8f8f]">
+            <div className="rounded-[12px] border border-[#ebebeb] bg-white p-12 text-center text-[#52525b]">
               Select a PRD specification from the list to view full acceptance criteria and dependencies.
             </div>
           )}
@@ -294,7 +294,7 @@ export const RequirementsView: React.FC = () => {
       >
         <form onSubmit={handleCreatePRD} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               PRD Title
             </label>
             <input
@@ -309,7 +309,7 @@ export const RequirementsView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Priority
               </label>
               <select
@@ -323,7 +323,7 @@ export const RequirementsView: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Target Release
               </label>
               <input
@@ -336,7 +336,7 @@ export const RequirementsView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Problem Statement
             </label>
             <textarea
@@ -350,7 +350,7 @@ export const RequirementsView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Business & Revenue Impact
             </label>
             <textarea
@@ -364,7 +364,7 @@ export const RequirementsView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Testable Acceptance Criteria (One per line)
             </label>
             <textarea

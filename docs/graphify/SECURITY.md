@@ -1,0 +1,7 @@
+# Security & Privacy Controls
+
+1. **Loopback & Same-Origin Enforcement:** `/api/graphify/*` routes sit inside `server/localDevApiPlugin.ts` (`apply: 'serve'`), which rejects non-loopback remote sockets, non-loopback `Host` headers, and cross-origin browser requests with `HTTP 403`.
+2. **Secret & Config Exclusions:** `server/repoAstIndexer.ts` and `src/services/graph/graphifyAdapter.ts` strictly exclude `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.secret*`, `*credentials*`, `*serviceAccount*`, `firebase-admin*`, `.git/`, `node_modules/`, `dist/`, `.local/`, and `graphify-out/`. `/api/graphify/node-history` and `/api/graphify/source-snippet` enforce `resolveSafeRepoPath` boundary containment and return `HTTP 400/404` on traversal or excluded targets.
+3. **Command & Git Ref Injection Prevention:** All Git and Vitest invocations use `execFile` or `spawn(..., { shell: false })` with static binary names and argument arrays. Every user-supplied Git commit/branch ref must pass `SAFE_GIT_REF_REGEX` (`/^(?!-)[A-Za-z0-9_.\-\/^~]{1,120}$/`), preventing `--upload-pack` or option injection.
+4. **Test Runner Sandboxing & Human Approval:** Arbitrary CLI strings from UI or AI cannot run. Only validated files under `src/__tests__/` or the allowlisted full Vitest suite run, and requests without `approved: true` return `403`.
+5. **No Untrusted Secret Exposure in Client Bundle:** Indexers, Git logs, and process runners execute strictly in Node within the local Vite dev server (`server/`), never importing `.env.local` secrets into `VITE_*` client code.

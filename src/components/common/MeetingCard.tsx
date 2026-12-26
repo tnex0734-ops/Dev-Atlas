@@ -74,7 +74,7 @@ export const MeetingCard: React.FC<MeetingCardProps> = ({
         {/* Important Decision (Orange highlight) */}
         {meeting.importantDecision && (
           <div className="mt-3.5 rounded-[8px] bg-[#FFF0EC] p-3 border border-[#FFD6CC]">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#FF6039] block mb-1">
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#C2410C] block mb-1">
               Important Decision
             </span>
             <p className="text-xs font-medium text-[#161616] leading-relaxed">
@@ -95,7 +95,7 @@ export const MeetingCard: React.FC<MeetingCardProps> = ({
                   key={item.id}
                   className="flex items-start gap-2 rounded-[6px] bg-[#fafafa] p-2 border border-[#e5e7eb] text-xs text-[#374151]"
                 >
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#FFF0EC] text-[#FF6039]">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#FFF0EC] text-[#C2410C]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                   </span>
                   <span className="flex-1 font-medium">{item.text}</span>
@@ -116,7 +116,7 @@ export const MeetingCard: React.FC<MeetingCardProps> = ({
         <div className="mt-4 pt-3 border-t border-[#f0f0f0] flex items-center justify-end">
           <button
             onClick={() => onAskAI(meeting.title)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#161616] hover:text-[#FF6039] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#161616] hover:text-[#C2410C] transition-colors"
           >
             <span>Ask AI about this meeting</span>
             <ArrowRight className="h-3.5 w-3.5" />

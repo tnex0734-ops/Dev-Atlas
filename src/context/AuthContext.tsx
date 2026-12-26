@@ -17,6 +17,8 @@ interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   projectRole: RoleType;
+  isDemoMode: boolean;
+  allowedRoleLenses: RoleType[];
   isLoading: boolean;
   signIn: (email: string, pass: string) => Promise<void>;
   signUp: (email: string, pass: string, name: string) => Promise<void>;
@@ -174,6 +176,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; currentProjectI
     setIsLoading(false);
   };
 
+  const isDemoMode = !user || user.uid.startsWith('demo-') || Boolean(
+    user.email && Object.values(DEMO_USERS).some((d) => d.email === user.email)
+  );
+
+  // In demo mode, all role lenses including HR sandbox are browsable with synthetic fixtures.
+  // In authenticated mode, backend project membership controls authorized lenses,
+  // and 'all' NEVER implies HR candidate PII access without explicit 'hr' capability.
+  const allowedRoleLenses: RoleType[] = isDemoMode
+    ? ['all', 'pm', 'designer', 'dev', 'qa', 'ops', 'memory', 'hr']
+    : projectRole === 'all'
+    ? ['all', 'pm', 'designer', 'dev', 'qa', 'ops', 'memory']
+    : Array.from(new Set<RoleType>([projectRole]));
+
   const setProjectRoleOverride = (role: RoleType) => {
     setProjectRole(role);
   };
@@ -184,6 +199,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; currentProjectI
         user,
         profile,
         projectRole,
+        isDemoMode,
+        allowedRoleLenses,
         isLoading,
         signIn,
         signUp,
@@ -203,4 +220,8 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return ctx;
+}
+
+export function useOptionalAuth() {
+  return useContext(AuthContext);
 }

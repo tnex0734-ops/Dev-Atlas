@@ -182,12 +182,12 @@ export const SecurityCommandCenterView: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#8f8f8f]">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#52525b]">
                 Autonomous Security Intelligence
               </span>
               <StatusBadge label={`${activeWorkspace.code} Workspace`} variant="neutral" dot />
             </div>
-            <h1 className="mt-1 font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title mt-1 text-[#18181b]">
               Security Command Center
             </h1>
             <p className="mt-1 text-sm text-[#4d4d4d]">
@@ -309,7 +309,7 @@ export const SecurityCommandCenterView: React.FC = () => {
                 className={`px-3 py-1 rounded-[6px] transition-all ${
                   activeTab === 'all'
                     ? 'bg-[#171717] text-white font-medium shadow-sm'
-                    : 'text-[#8f8f8f] hover:text-[#171717] hover:bg-[#f5f5f5]'
+                    : 'text-[#52525b] hover:text-[#171717] hover:bg-[#f5f5f5]'
                 }`}
               >
                 All ({securityFindings.length})
@@ -319,7 +319,7 @@ export const SecurityCommandCenterView: React.FC = () => {
                 className={`px-3 py-1 rounded-[6px] transition-all ${
                   activeTab === 'critical'
                     ? 'bg-[#ee0000] text-white font-medium'
-                    : 'text-[#8f8f8f] hover:text-[#171717] hover:bg-[#f5f5f5]'
+                    : 'text-[#52525b] hover:text-[#171717] hover:bg-[#f5f5f5]'
                 }`}
               >
                 Critical ({criticalCount})
@@ -329,7 +329,7 @@ export const SecurityCommandCenterView: React.FC = () => {
                 className={`px-3 py-1 rounded-[6px] transition-all ${
                   activeTab === 'high'
                     ? 'bg-[#f5a623] text-[#171717] font-medium'
-                    : 'text-[#8f8f8f] hover:text-[#171717] hover:bg-[#f5f5f5]'
+                    : 'text-[#52525b] hover:text-[#171717] hover:bg-[#f5f5f5]'
                 }`}
               >
                 High ({highCount})
@@ -339,7 +339,7 @@ export const SecurityCommandCenterView: React.FC = () => {
                 className={`px-3 py-1 rounded-[6px] transition-all ${
                   activeTab === 'validated'
                     ? 'bg-[#10b981] text-white font-medium'
-                    : 'text-[#8f8f8f] hover:text-[#171717] hover:bg-[#f5f5f5]'
+                    : 'text-[#52525b] hover:text-[#171717] hover:bg-[#f5f5f5]'
                 }`}
               >
                 Validated ({validatedCount})
@@ -347,7 +347,7 @@ export const SecurityCommandCenterView: React.FC = () => {
             </div>
 
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8f8f8f]" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#52525b]" />
               <input
                 type="text"
                 placeholder="Filter findings..."
@@ -361,7 +361,7 @@ export const SecurityCommandCenterView: React.FC = () => {
           {/* Findings List */}
           <div className="space-y-3">
             {filteredFindings.length === 0 ? (
-              <div className="rounded-[12px] border border-[#ebebeb] bg-white p-8 text-center text-xs font-mono text-[#8f8f8f]">
+              <div className="rounded-[12px] border border-[#ebebeb] bg-white p-8 text-center text-xs font-mono text-[#52525b]">
                 No security findings matching current filter.
               </div>
             ) : (
@@ -428,13 +428,13 @@ export const SecurityCommandCenterView: React.FC = () => {
 
                       <ArrowRight
                         className={`h-4 w-4 shrink-0 transition-transform ${
-                          isSelected ? 'text-[#171717] translate-x-1' : 'text-[#8f8f8f]'
+                          isSelected ? 'text-[#171717] translate-x-1' : 'text-[#52525b]'
                         }`}
                       />
                     </div>
 
                     {/* Metadata Footer */}
-                    <div className="mt-4 pt-3 border-t border-[#f2f2f2] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#8f8f8f]">
+                    <div className="mt-4 pt-3 border-t border-[#f2f2f2] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#52525b]">
                       <div>
                         Target: <span className="text-[#171717] font-medium">{finding.affectedEndpoint || finding.affectedTarget}</span>
                       </div>
@@ -471,7 +471,7 @@ export const SecurityCommandCenterView: React.FC = () => {
                   key={ev.id}
                   className="flex items-start gap-2.5 p-2.5 rounded-[6px] bg-[#fafafa] border border-[#ebebeb] text-[#4d4d4d]"
                 >
-                  <span className="text-[10px] text-[#8f8f8f] shrink-0 mt-0.5">{ev.timestamp}</span>
+                  <span className="text-[10px] text-[#52525b] shrink-0 mt-0.5">{ev.timestamp}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded bg-white text-[#171717] border border-[#ebebeb] uppercase font-semibold shrink-0">
                     {ev.stage}
                   </span>
@@ -514,12 +514,12 @@ export const SecurityCommandCenterView: React.FC = () => {
                   </div>
                 </div>
 
-                <h2 className="font-sans text-lg sm:text-xl font-semibold tracking-[-0.4px] text-[#171717] leading-snug">
+                <h2 className="type-card-title text-lg sm:text-xl font-semibold text-[#18181b] leading-snug">
                   {selectedFinding.title}
                 </h2>
 
                 {/* Classification Chips */}
-                <div className="flex flex-wrap gap-2 text-[11px] font-mono text-[#8f8f8f] pt-1">
+                <div className="flex flex-wrap gap-2 text-[11px] font-mono text-[#52525b] pt-1">
                   {selectedFinding.owasp && (
                     <span className="bg-[#fafafa] text-[#171717] px-2 py-0.5 rounded-[4px] border border-[#ebebeb]">
                       {selectedFinding.owasp}
@@ -541,7 +541,7 @@ export const SecurityCommandCenterView: React.FC = () => {
               {/* Technical Details */}
               <div className="space-y-4 text-xs">
                 <div>
-                  <span className="font-mono text-[11px] font-semibold text-[#8f8f8f] uppercase block mb-1">
+                  <span className="font-mono text-[11px] font-semibold text-[#52525b] uppercase block mb-1">
                     Affected Component / Endpoint:
                   </span>
                   <div className="bg-[#fafafa] p-2.5 rounded-[6px] border border-[#ebebeb] font-mono text-[#171717]">
@@ -550,7 +550,7 @@ export const SecurityCommandCenterView: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="font-mono text-[11px] font-semibold text-[#8f8f8f] uppercase block mb-1">
+                  <span className="font-mono text-[11px] font-semibold text-[#52525b] uppercase block mb-1">
                     Reproduction Summary:
                   </span>
                   <p className="bg-[#fafafa] p-3 rounded-[6px] border border-[#ebebeb] text-[#4d4d4d] leading-relaxed">
@@ -567,7 +567,7 @@ export const SecurityCommandCenterView: React.FC = () => {
 
                   <div className="space-y-2">
                     {selectedFindingEvidence.length === 0 ? (
-                      <div className="p-3 bg-[#fafafa] border border-[#ebebeb] rounded-[6px] text-xs font-mono text-[#8f8f8f]">
+                      <div className="p-3 bg-[#fafafa] border border-[#ebebeb] rounded-[6px] text-xs font-mono text-[#52525b]">
                         No recorded evidence payload for this finding.
                       </div>
                     ) : (
@@ -576,7 +576,7 @@ export const SecurityCommandCenterView: React.FC = () => {
                           key={ev.id}
                           className="bg-[#fafafa] p-3 rounded-[6px] border border-[#ebebeb] space-y-1.5"
                         >
-                          <div className="flex items-center justify-between text-[10px] font-mono text-[#8f8f8f]">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-[#52525b]">
                             <span className="font-medium text-[#171717]">{ev.title}</span>
                             <div className="flex items-center gap-2">
                               <span>{ev.capturedAt}</span>
@@ -660,7 +660,7 @@ export const SecurityCommandCenterView: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="rounded-[12px] border border-[#ebebeb] bg-white p-12 text-center text-xs font-mono text-[#8f8f8f]">
+            <div className="rounded-[12px] border border-[#ebebeb] bg-white p-12 text-center text-xs font-mono text-[#52525b]">
               Select a vulnerability finding to inspect evidence and trigger remediation.
             </div>
           )}
@@ -684,15 +684,15 @@ export const SecurityCommandCenterView: React.FC = () => {
               </div>
               <div className="pl-4 space-y-1.5 border-l-2 border-[#ebebeb] ml-3">
                 <div className="flex items-center justify-between p-1.5 rounded-[4px] bg-[#fafafa] border border-[#ebebeb] text-[11px]">
-                  <span className="text-[#8f8f8f]">├── Strix Tree-Sitter AST Scanner</span>
+                  <span className="text-[#52525b]">├── Strix Tree-Sitter AST Scanner</span>
                   <span className="text-[#171717]">Ready</span>
                 </div>
                 <div className="flex items-center justify-between p-1.5 rounded-[4px] bg-[#fafafa] border border-[#ebebeb] text-[11px]">
-                  <span className="text-[#8f8f8f]">├── VulnClaw HTTP Prober</span>
+                  <span className="text-[#52525b]">├── VulnClaw HTTP Prober</span>
                   <span className="text-[#171717]">Ready</span>
                 </div>
                 <div className="flex items-center justify-between p-1.5 rounded-[4px] bg-[#fafafa] border border-[#ebebeb] text-[11px]">
-                  <span className="text-[#8f8f8f]">└── Evidence & Gate Evaluator</span>
+                  <span className="text-[#52525b]">└── Evidence & Gate Evaluator</span>
                   <span className="text-[#047857]">Online</span>
                 </div>
               </div>
@@ -710,7 +710,7 @@ export const SecurityCommandCenterView: React.FC = () => {
       >
         <form onSubmit={handleStartAssessment} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Assessment Name
             </label>
             <input
@@ -724,7 +724,7 @@ export const SecurityCommandCenterView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Target Type
               </label>
               <select
@@ -741,7 +741,7 @@ export const SecurityCommandCenterView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Analysis Engine
               </label>
               <select
@@ -757,7 +757,7 @@ export const SecurityCommandCenterView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Target URL / Host Scope
             </label>
             <input
@@ -771,7 +771,7 @@ export const SecurityCommandCenterView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Allowed Targets (Comma separated)
               </label>
               <input
@@ -782,7 +782,7 @@ export const SecurityCommandCenterView: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Excluded Targets
               </label>
               <input
@@ -824,7 +824,7 @@ export const SecurityCommandCenterView: React.FC = () => {
               className={`rounded-[6px] px-5 py-2 text-xs font-medium text-white transition-all ${
                 isAuthorized
                   ? 'bg-[#171717] hover:bg-[#333333]'
-                  : 'bg-[#ebebeb] text-[#8f8f8f] cursor-not-allowed'
+                  : 'bg-[#ebebeb] text-[#52525b] cursor-not-allowed'
               }`}
             >
               Initiate Authorized Assessment
@@ -842,7 +842,7 @@ export const SecurityCommandCenterView: React.FC = () => {
       >
         <form onSubmit={handleAcceptRisk} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Approver Name / Role
             </label>
             <input
@@ -855,7 +855,7 @@ export const SecurityCommandCenterView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#8f8f8f] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Business & Technical Justification / Rationale
             </label>
             <textarea

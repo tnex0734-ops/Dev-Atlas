@@ -42,7 +42,7 @@ export const ReleaseReadinessView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Gauge className="h-5 w-5 text-[#171717]" />
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-1.28px] text-[#171717]">
+            <h1 className="type-page-title text-[#18181b]">
               Release Readiness Gating Radar
             </h1>
           </div>
@@ -56,7 +56,7 @@ export const ReleaseReadinessView: React.FC = () => {
           className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-mono font-medium transition-all ${
             isReadyToShip
               ? 'bg-[#171717] text-white shadow-sm hover:bg-[#333333]'
-              : 'bg-[#ebebeb] text-[#8f8f8f] border border-[#ebebeb] cursor-not-allowed'
+              : 'bg-[#ebebeb] text-[#52525b] border border-[#ebebeb] cursor-not-allowed'
           }`}
         >
           <Rocket className="h-4 w-4" />
@@ -73,9 +73,9 @@ export const ReleaseReadinessView: React.FC = () => {
               variant={isReadyToShip ? 'green' : 'amber'}
               dot
             />
-            <span className="font-mono text-xs text-[#8f8f8f]">Target Release: v4.2.1</span>
+            <span className="font-mono text-xs text-[#52525b]">Target Release: v4.2.1</span>
           </div>
-          <h2 className="font-sans text-xl sm:text-2xl font-semibold tracking-[-0.4px] text-[#171717]">
+          <h2 className="type-section-title text-[#18181b]">
             Target Release Readiness: {score}%
           </h2>
           <p className="text-xs sm:text-sm text-[#4d4d4d] leading-relaxed">
@@ -87,7 +87,7 @@ export const ReleaseReadinessView: React.FC = () => {
 
         <div className="flex flex-col items-center justify-center rounded-[8px] bg-[#fafafa] p-6 border border-[#ebebeb] min-w-[200px]">
           <span className="font-sans text-4xl font-bold text-[#171717]">{score}%</span>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#8f8f8f] mt-1">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#52525b] mt-1">
             Gating Score
           </span>
           <div className="mt-3 h-2 w-32 rounded-full bg-[#ebebeb] overflow-hidden">
@@ -103,7 +103,7 @@ export const ReleaseReadinessView: React.FC = () => {
 
       {/* Checklist Matrix */}
       <div className="space-y-3">
-        <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#8f8f8f] block">
+        <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#52525b] block">
           Release Gate Verification Matrix:
         </span>
         {readinessChecks.map((rc) => {
@@ -142,7 +142,7 @@ export const ReleaseReadinessView: React.FC = () => {
                     <span className="font-mono text-xs text-[#0070f3] uppercase font-semibold">
                       {rc.category}
                     </span>
-                    <span className="font-mono text-[10px] text-[#8f8f8f]">
+                    <span className="font-mono text-[10px] text-[#52525b]">
                       Weight: {rc.scoreWeight} pts
                     </span>
                   </div>

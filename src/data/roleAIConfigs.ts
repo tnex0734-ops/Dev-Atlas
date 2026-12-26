@@ -199,6 +199,30 @@ export const roleAIConfigs: RoleAIConfig[] = [
       'What maintenance is needed?',
     ],
   },
+
+  // ── HR (Isolated Domain — Never pulls engineering PII or shares candidate data outward) ──
+  {
+    role: 'hr',
+    label: 'HR',
+    studioName: 'HR Workspace Assistant',
+    description: 'Ask about job criteria rubrics, privacy governance, and workflow steps',
+    icon: '🛡️',
+    accentColor: '#C2410C',
+    systemPrompt: `You are the DevAtlas HR Workspace Assistant. You help HR reviewers manage job-related criteria rubrics, candidate intake verification, private vault workflows, and safe outbox previews. You must NEVER invent candidate qualifications, infer protected attributes, recommend automatic rejections, or reveal candidate PII outside HR scope.`,
+    contextSources: ['decision', 'meeting'],
+    promptCategories: [
+      { id: 'hr-policy', label: 'Hiring Fairness', icon: '⚖️' },
+      { id: 'hr-safety', label: 'Document Safety', icon: '🛡️' },
+    ],
+    promptCards: [
+      { id: 'hr-1', title: 'Review ATS rubric policy', description: 'Check excluded traits and evidence requirements.', prompt: 'Summarize our job-related ATS evidence guidelines and excluded attributes.', category: 'hr-policy' },
+      { id: 'hr-2', title: 'Explain prompt-injection defence', description: 'Understand how security flags stay isolated from fit.', prompt: 'How does resume prompt-injection inspection stay separate from candidate ATS fit?', category: 'hr-safety' },
+    ],
+    starterQuestions: [
+      'What traits are excluded from ATS fit?',
+      'How is resume prompt injection handled safely?',
+    ],
+  },
 ];
 
 export const getRoleAIConfig = (role: string): RoleAIConfig => {
