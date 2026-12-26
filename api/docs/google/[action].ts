@@ -84,11 +84,21 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return parsed as Record<string, unknown>;
 }
 
+function cleanEnv(val?: string): string | undefined {
+  if (!val) return undefined;
+  const cleaned = val.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  return cleaned || undefined;
+}
+
+function computeContentRevision(text: string): string {
+  return `sha-${crypto.createHash('sha256').update(text || '').digest('hex').slice(0, 12)}`;
+}
+
 async function refreshDocsToken(): Promise<string | undefined> {
   if (sessionDisconnected) return undefined;
-  const clientId = process.env.GOOGLE_DOCS_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_DOCS_CLIENT_SECRET?.trim();
-  const refreshToken = process.env.GOOGLE_DOCS_REFRESH_TOKEN?.trim();
+  const clientId = cleanEnv(process.env.GOOGLE_DOCS_CLIENT_ID);
+  const clientSecret = cleanEnv(process.env.GOOGLE_DOCS_CLIENT_SECRET);
+  const refreshToken = cleanEnv(process.env.GOOGLE_DOCS_REFRESH_TOKEN);
   if (!clientId || !clientSecret || !refreshToken) return undefined;
 
   if (cachedDocsToken && cachedDocsToken.expiresAtMs > Date.now() + 60_000) {
@@ -121,7 +131,7 @@ async function resolveDocsToken(forceRefresh = false): Promise<string | undefine
   if (!forceRefresh) {
     const refreshed = await refreshDocsToken();
     if (refreshed) return refreshed;
-    const staticToken = process.env.GOOGLE_DOCS_OAUTH_ACCESS_TOKEN?.trim();
+    const staticToken = cleanEnv(process.env.GOOGLE_DOCS_OAUTH_ACCESS_TOKEN);
     if (staticToken) return staticToken;
   }
   cachedDocsToken = null;
@@ -188,13 +198,13 @@ export default async function handler(
   // 1. Status
   if (req.method === 'GET' && action === 'status') {
     const hasRefresh = Boolean(
-      process.env.GOOGLE_DOCS_CLIENT_ID?.trim() &&
-        process.env.GOOGLE_DOCS_CLIENT_SECRET?.trim() &&
-        process.env.GOOGLE_DOCS_REFRESH_TOKEN?.trim()
+      cleanEnv(process.env.GOOGLE_DOCS_CLIENT_ID) &&
+        cleanEnv(process.env.GOOGLE_DOCS_CLIENT_SECRET) &&
+        cleanEnv(process.env.GOOGLE_DOCS_REFRESH_TOKEN)
     );
-    const hasStatic = Boolean(process.env.GOOGLE_DOCS_OAUTH_ACCESS_TOKEN?.trim());
+    const hasStatic = Boolean(cleanEnv(process.env.GOOGLE_DOCS_OAUTH_ACCESS_TOKEN));
     const configured = (hasRefresh || hasStatic) && !sessionDisconnected;
-    const hint = maskHint(process.env.GOOGLE_DOCS_ACCOUNT_HINT?.trim());
+    const hint = maskHint(cleanEnv(process.env.GOOGLE_DOCS_ACCOUNT_HINT));
 
     sendJson(res, 200, {
       configured,
@@ -226,11 +236,13 @@ export default async function handler(
     return;
   }
 
-  // 3. Metadata
+  // 3. Metadata (Drive API v3, falling back cleanly to Google Docs API v1 when drive.file blocks pre-existing Docs)
   if (req.method === 'POST' && action === 'metadata') {
     try {
       const payload = await readJsonBody(req);
       const fileId = typeof payload.fileId === 'string' ? payload.fileId.trim() : '';
+      const documentUrl =
+        typeof payload.documentUrl === 'string' ? payload.documentUrl.trim() : '';
       if (!SAFE_FILE_ID.test(fileId)) {
         sendJson(res, 400, { error: 'Invalid Google file ID syntax.' });
         return;
@@ -243,6 +255,35 @@ export default async function handler(
         { method: 'GET' }
       );
       if (!resp.ok) {
+        if (resp.status === 403 || resp.status === 404) {
+          const docsProbe = await googleFetchWithRefresh(
+            `https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}`,
+            { method: 'GET' }
+          );
+          if (docsProbe.ok) {
+            const docsData = (await docsProbe.json()) as {
+              documentId?: string;
+              title?: string;
+              revisionId?: string;
+              body?: unknown;
+            };
+            const bodyText = extractTextFromDocsJson(docsData);
+            sendJson(res, 200, {
+              fileId: docsData.documentId || fileId,
+              name: docsData.title || 'Google Document',
+              mimeType: GOOGLE_DOCS_MIME,
+              provider: 'google-docs',
+              webViewLink:
+                documentUrl && documentUrl.includes('docs.google.com')
+                  ? documentUrl
+                  : `https://docs.google.com/document/d/${fileId}/edit`,
+              headRevisionId: docsData.revisionId || computeContentRevision(bodyText),
+              canEdit: true,
+              permissionStatus: 'can-edit',
+            });
+            return;
+          }
+        }
         sendJson(
           res,
           resp.status === 401 || resp.status === 403 || resp.status === 404 ? resp.status : 502,
@@ -251,7 +292,7 @@ export default async function handler(
               resp.status === 401
                 ? 'Google OAuth token expired or invalid (HTTP 401).'
                 : resp.status === 403 || resp.status === 404
-                ? `Document not found or permission denied (HTTP ${resp.status}).`
+                ? `Document not found or permission denied (HTTP ${resp.status}). For Word .docx files stored on Drive, ensure the file is shared with your connected account or created via this app.`
                 : `Google Drive metadata request failed (HTTP ${resp.status}).`,
           }
         );
@@ -340,10 +381,12 @@ export default async function handler(
           return;
         }
         const docJson = (await resp.json()) as { revisionId?: string };
+        const textContent = extractTextFromDocsJson(docJson);
         sendJson(res, 200, {
-          revisionId: docJson.revisionId || `rev-${Date.now()}`,
+          revisionId: docJson.revisionId || computeContentRevision(textContent),
           mimeType: GOOGLE_DOCS_MIME,
           docJson,
+          textContent,
         });
         return;
       }
@@ -436,12 +479,23 @@ export default async function handler(
         return;
       }
 
+      const sanitizedBatch: {
+        requests: Array<Record<string, unknown>>;
+        writeControl?: { requiredRevisionId?: string };
+      } = {
+        requests: batchPayload.requests,
+      };
+      const reqRev = batchPayload.writeControl?.requiredRevisionId;
+      if (reqRev && !reqRev.startsWith('sha-') && !reqRev.startsWith('rev-1')) {
+        sanitizedBatch.writeControl = { requiredRevisionId: reqRev };
+      }
+
       const updateResp = await googleFetchWithRefresh(
         `https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}:batchUpdate`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(batchPayload),
+          body: JSON.stringify(sanitizedBatch),
         }
       );
 
@@ -497,7 +551,7 @@ export default async function handler(
       const newRev =
         verifiedDoc.revisionId ||
         updateResult.writeControl?.requiredRevisionId ||
-        `rev-${Date.now()}`;
+        computeContentRevision(textAfter);
 
       if (tokenFound && idempotencyKey) {
         appliedDocIdempotencyKeys.set(idempotencyKey, newRev);
@@ -507,6 +561,8 @@ export default async function handler(
         success: true,
         newRevisionId: newRev,
         verified: tokenFound,
+        updatedDocJson: verifiedDoc,
+        updatedTextContent: textAfter,
         verificationSummary: tokenFound
           ? `Read-after-write verified: "${verificationTokenText}" found in Google Doc revision ${newRev}.`
           : `batchUpdate completed (revision ${newRev}), expected marker not found on read-back.`,

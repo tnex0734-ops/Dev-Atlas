@@ -77,6 +77,7 @@ export interface LinkedDocument {
   eTag?: string;
   syncStatus: SyncLifecycleStatus;
   sections?: GoogleDocSection[];
+  liveTextContent?: string;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -204,6 +205,8 @@ export interface DocumentWriteResult {
   verified: boolean;
   verificationSummary: string;
   providerResponseSummary?: string;
+  updatedTextContent?: string;
+  updatedSections?: GoogleDocSection[];
   error?: string;
 }
 

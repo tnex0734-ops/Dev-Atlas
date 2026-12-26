@@ -215,7 +215,7 @@ describe('Google Docs & Drive DOCX Living Documentation Integration', () => {
       approvedProposals: proposals.slice(0, 2),
       formattedMeetingUpdate: 'MEETING UPDATE',
     });
-    expect(batch.writeControl.requiredRevisionId).toBe('rev-101');
+    expect(batch.writeControl?.requiredRevisionId).toBe('rev-101');
     const insertIndices = batch.requests
       .filter((r) => 'insertText' in r)
       .map((r) => (r.insertText as { location: { index: number } }).location.index);

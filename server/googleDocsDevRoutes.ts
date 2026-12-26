@@ -39,6 +39,10 @@ function maskHint(email?: string): string | null {
   return `${local.slice(0, Math.min(2, local.length))}***@${domain}`;
 }
 
+function computeContentRevision(text: string): string {
+  return `sha-${crypto.createHash('sha256').update(text || '').digest('hex').slice(0, 12)}`;
+}
+
 async function refreshDocsToken(ctx: GoogleDocsRouteContext): Promise<string | undefined> {
   if (sessionDisconnected) return undefined;
   const clientId = ctx.readEnv('GOOGLE_DOCS_CLIENT_ID');
@@ -181,6 +185,8 @@ export async function handleGoogleDocsDevRoute(
     try {
       const payload = await ctx.readJsonBody(req);
       const fileId = typeof payload.fileId === 'string' ? payload.fileId.trim() : '';
+      const documentUrl =
+        typeof payload.documentUrl === 'string' ? payload.documentUrl.trim() : '';
       if (!SAFE_FILE_ID.test(fileId)) {
         ctx.sendJson(res, 400, { error: 'Invalid Google file ID syntax.' });
         return true;
@@ -195,6 +201,36 @@ export async function handleGoogleDocsDevRoute(
         { method: 'GET' }
       );
       if (!resp.ok) {
+        if (resp.status === 403 || resp.status === 404) {
+          const docsProbe = await googleFetchWithRefresh(
+            ctx,
+            `https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}`,
+            { method: 'GET' }
+          );
+          if (docsProbe.ok) {
+            const docsData = (await docsProbe.json()) as {
+              documentId?: string;
+              title?: string;
+              revisionId?: string;
+              body?: unknown;
+            };
+            const bodyText = extractTextFromDocsJson(docsData);
+            ctx.sendJson(res, 200, {
+              fileId: docsData.documentId || fileId,
+              name: docsData.title || 'Google Document',
+              mimeType: GOOGLE_DOCS_MIME,
+              provider: 'google-docs',
+              webViewLink:
+                documentUrl && documentUrl.includes('docs.google.com')
+                  ? documentUrl
+                  : `https://docs.google.com/document/d/${fileId}/edit`,
+              headRevisionId: docsData.revisionId || computeContentRevision(bodyText),
+              canEdit: true,
+              permissionStatus: 'can-edit',
+            });
+            return true;
+          }
+        }
         ctx.sendJson(res, resp.status === 401 || resp.status === 403 || resp.status === 404 ? resp.status : 502, {
           error:
             resp.status === 401
@@ -285,10 +321,12 @@ export async function handleGoogleDocsDevRoute(
           return true;
         }
         const docJson = (await resp.json()) as { revisionId?: string };
+        const textContent = extractTextFromDocsJson(docJson);
         ctx.sendJson(res, 200, {
-          revisionId: docJson.revisionId || `rev-${Date.now()}`,
+          revisionId: docJson.revisionId || computeContentRevision(textContent),
           mimeType: GOOGLE_DOCS_MIME,
           docJson,
+          textContent,
         });
         return true;
       }
@@ -373,13 +411,24 @@ export async function handleGoogleDocsDevRoute(
         return true;
       }
 
+      const sanitizedBatch: {
+        requests: Array<Record<string, unknown>>;
+        writeControl?: { requiredRevisionId?: string };
+      } = {
+        requests: batchPayload.requests,
+      };
+      const reqRev = batchPayload.writeControl?.requiredRevisionId;
+      if (reqRev && !reqRev.startsWith('sha-') && !reqRev.startsWith('rev-1')) {
+        sanitizedBatch.writeControl = { requiredRevisionId: reqRev };
+      }
+
       const updateResp = await googleFetchWithRefresh(
         ctx,
         `https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}:batchUpdate`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(batchPayload),
+          body: JSON.stringify(sanitizedBatch),
         }
       );
 
@@ -427,7 +476,10 @@ export async function handleGoogleDocsDevRoute(
       const verifiedDoc = (await verifyResp.json()) as { revisionId?: string };
       const textAfter = extractTextFromDocsJson(verifiedDoc);
       const tokenFound = !verificationTokenText || textAfter.includes(verificationTokenText);
-      const newRev = verifiedDoc.revisionId || updateResult.writeControl?.requiredRevisionId || `rev-${Date.now()}`;
+      const newRev =
+        verifiedDoc.revisionId ||
+        updateResult.writeControl?.requiredRevisionId ||
+        computeContentRevision(textAfter);
 
       if (tokenFound && idempotencyKey) {
         appliedDocIdempotencyKeys.set(idempotencyKey, newRev);
@@ -437,6 +489,8 @@ export async function handleGoogleDocsDevRoute(
         success: true,
         newRevisionId: newRev,
         verified: tokenFound,
+        updatedDocJson: verifiedDoc,
+        updatedTextContent: textAfter,
         verificationSummary: tokenFound
           ? `Read-after-write verified: "${verificationTokenText}" found in Google Doc revision ${newRev}.`
           : `batchUpdate completed (revision ${newRev}), but expected marker was not found on read-back.`,

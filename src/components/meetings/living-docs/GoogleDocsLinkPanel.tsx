@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Download,
   Edit3,
   ExternalLink,
+  FileText,
   History,
   Link2,
   Loader2,
@@ -29,6 +31,7 @@ import { DEFAULT_SECTION_MAPPING } from '../../../services/livingDocs/google/doc
 import { computeLineDiff } from '../../../services/livingDocs/google/documentDiffService';
 import { googleDocumentSyncService } from '../../../services/livingDocs/google/googleDocumentSyncService';
 import { documentSyncRepository } from '../../../services/livingDocs/google/documentSyncRepository';
+import { downloadDocumentTextAsDocx } from '../../../services/livingDocs/docxGeneratorService';
 
 interface GoogleDocsLinkPanelProps {
   meeting: ProjectMeeting;
@@ -47,16 +50,20 @@ export const GoogleDocsLinkPanel: React.FC<GoogleDocsLinkPanelProps> = ({
   onJumpToSegment,
   onToast,
 }) => {
-  const [oauthStatus, setOauthStatus] = useState<GoogleOAuthStatus | null>(null);
-  const [docUrlInput, setDocUrlInput] = useState('');
-  const [updateMode, setUpdateMode] = useState<DocumentUpdateMode>('append-meeting-update');
-  const [sectionMapping, setSectionMapping] = useState<SectionMappingEntry[]>(DEFAULT_SECTION_MAPPING);
-  const [showMappingEditor, setShowMappingEditor] = useState(false);
-
   const [linkedDoc, setLinkedDoc] = useState<LinkedDocument | null>(() => {
     const existing = documentSyncRepository.listLinkedDocuments(projectId, meeting.id);
     return existing[0] || null;
   });
+  const [docUrlInput, setDocUrlInput] = useState(() => {
+    const existing = documentSyncRepository.listLinkedDocuments(projectId, meeting.id)[0];
+    return existing?.documentUrl && existing.documentUrl !== '#local-demo'
+      ? existing.documentUrl
+      : '';
+  });
+  const [updateMode, setUpdateMode] = useState<DocumentUpdateMode>('append-meeting-update');
+  const [sectionMapping, setSectionMapping] = useState<SectionMappingEntry[]>(DEFAULT_SECTION_MAPPING);
+  const [showMappingEditor, setShowMappingEditor] = useState(false);
+  const [oauthStatus, setOauthStatus] = useState<GoogleOAuthStatus | null>(null);
   const [proposals, setProposals] = useState<DocumentUpdateProposal[]>([]);
   const [syncEvents, setSyncEvents] = useState<DocumentSyncEvent[]>(() =>
     linkedDoc ? documentSyncRepository.listSyncEvents(linkedDoc.id) : []
@@ -74,7 +81,23 @@ export const GoogleDocsLinkPanel: React.FC<GoogleDocsLinkPanelProps> = ({
     void googleOAuthService.getConnectionStatus().then((st) => {
       if (active) setOauthStatus(st);
     });
-    return () => {
+    const handleDownloadLinkedSnapshot = async () => {
+    if (!linkedDoc) return;
+    const text =
+      linkedDoc.liveTextContent ||
+      (linkedDoc.sections || [])
+        .map((s) => `${s.heading}\n${s.contentPreview}`)
+        .join('\n\n') ||
+      `Connected document: ${linkedDoc.name}`;
+    try {
+      const out = await downloadDocumentTextAsDocx(linkedDoc.name, text);
+      onToast(`Downloaded ${out.fileName} snapshot`, 'success');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Unable to export DOCX copy.', 'error');
+    }
+  };
+
+  return () => {
       active = false;
     };
   }, []);
@@ -84,14 +107,15 @@ export const GoogleDocsLinkPanel: React.FC<GoogleDocsLinkPanelProps> = ({
     [proposals]
   );
 
-  const handleConnect = async (useLocalDemo: boolean) => {
+  const handleConnect = async (useLocalDemo: boolean, overrideUrl?: string) => {
     setPanelError(null);
     setIsConnecting(true);
     try {
+      const targetUrl = (overrideUrl ?? docUrlInput).trim();
       const res = await googleDocumentSyncService.connectGoogleDocument({
         projectId,
         meeting,
-        url: docUrlInput,
+        url: targetUrl,
         actorUid,
         actorName,
         connectedAccountHint: oauthStatus?.accountHint || undefined,
@@ -222,6 +246,22 @@ export const GoogleDocsLinkPanel: React.FC<GoogleDocsLinkPanelProps> = ({
       onToast(msg, 'error');
     } finally {
       setIsSyncing(false);
+    }
+  };
+
+  const handleDownloadLinkedSnapshot = async () => {
+    if (!linkedDoc) return;
+    const text =
+      linkedDoc.liveTextContent ||
+      (linkedDoc.sections || [])
+        .map((s) => `${s.heading}\n${s.contentPreview}`)
+        .join('\n\n') ||
+      `Connected document: ${linkedDoc.name}`;
+    try {
+      const out = await downloadDocumentTextAsDocx(linkedDoc.name, text);
+      onToast(`Downloaded ${out.fileName} snapshot`, 'success');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Unable to export DOCX copy.', 'error');
     }
   };
 
@@ -408,12 +448,84 @@ export const GoogleDocsLinkPanel: React.FC<GoogleDocsLinkPanelProps> = ({
               )}
               <button
                 type="button"
-                onClick={() => void handleConnect(linkedDoc.provider === 'local-demo')}
+                onClick={() => void handleDownloadLinkedSnapshot()}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 font-semibold text-[#18181b] hover:border-[#FF6039] cursor-pointer"
+              >
+                <Download className="h-3 w-3 text-[#C2410C]" aria-hidden="true" />
+                <span>Download .docx</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void handleConnect(
+                    linkedDoc.provider === 'local-demo',
+                    linkedDoc.documentUrl !== '#local-demo' ? linkedDoc.documentUrl : undefined
+                  )
+                }
                 className="inline-flex items-center gap-1 rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 font-semibold text-[#3f3f46] cursor-pointer"
               >
                 <RefreshCw className="h-3 w-3" aria-hidden="true" />
                 <span>Refresh</span>
               </button>
+            </div>
+          </div>
+
+          {/* Live Rendered Preview of Connected Google Doc / Drive DOCX */}
+          <div
+            data-testid="live-google-doc-preview"
+            className="rounded-xl border border-[#EBE5DC] bg-[#F3EFE8]/60 overflow-hidden"
+          >
+            <div className="border-b border-[#EBE5DC] bg-[#FAF7F2] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#18181b]">
+                <FileText className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
+                <span>Live Preview — {linkedDoc.name}</span>
+                {linkedDoc.syncStatus === 'published' && (
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">
+                    Updated Live
+                  </span>
+                )}
+              </div>
+              <span className="font-mono text-[11px] text-[#52525b] tabular-nums">
+                Rev: {linkedDoc.lastKnownRevision}
+              </span>
+            </div>
+            <div className="p-4 max-h-72 overflow-auto">
+              <div className="mx-auto max-w-3xl rounded-lg border border-[#E4DDD2] bg-white p-5 shadow-xs space-y-2 text-xs leading-relaxed text-[#18181b]">
+                {(linkedDoc.liveTextContent || '').trim() ? (
+                  (linkedDoc.liveTextContent || '')
+                    .split(/\r?\n/)
+                    .filter((line) => line.trim().length > 0)
+                    .map((line, i) => {
+                      const trimmed = line.trim();
+                      const isHeading =
+                        /^(MEETING UPDATE|[1-9]\.\s|Meeting Updates|Architecture Overview|Decisions|Action Items|Executive Summary|Next Steps|Open Questions|Security|Requirements|Confirmed Decisions)/i.test(
+                          trimmed
+                        );
+                      const isSyncedHighlight =
+                        trimmed.includes(meeting.meetingCode) ||
+                        trimmed.startsWith('MEETING UPDATE') ||
+                        trimmed.includes('Approved by');
+                      return (
+                        <p
+                          key={i}
+                          className={
+                            isHeading
+                              ? 'pt-2 font-sans text-sm font-bold text-[#18181b] border-b border-[#F3EFE8] pb-1'
+                              : isSyncedHighlight
+                                ? 'rounded bg-emerald-50/70 border-l-2 border-emerald-600 pl-2.5 py-1 text-emerald-950 font-medium'
+                                : 'text-[#27272A]'
+                          }
+                        >
+                          {trimmed}
+                        </p>
+                      );
+                    })
+                ) : (
+                  <p className="italic text-[#52525b]">
+                    This document is currently blank. Approve &amp; publish updates below to populate and preview live updates here.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
@@ -449,7 +561,23 @@ export const GoogleDocsLinkPanel: React.FC<GoogleDocsLinkPanelProps> = ({
                   const isEditing = editingId === prop.id;
                   const firstRef = prop.evidenceRefs[0];
 
-                  return (
+                  const handleDownloadLinkedSnapshot = async () => {
+    if (!linkedDoc) return;
+    const text =
+      linkedDoc.liveTextContent ||
+      (linkedDoc.sections || [])
+        .map((s) => `${s.heading}\n${s.contentPreview}`)
+        .join('\n\n') ||
+      `Connected document: ${linkedDoc.name}`;
+    try {
+      const out = await downloadDocumentTextAsDocx(linkedDoc.name, text);
+      onToast(`Downloaded ${out.fileName} snapshot`, 'success');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Unable to export DOCX copy.', 'error');
+    }
+  };
+
+  return (
                     <article
                       key={prop.id}
                       className={`rounded-xl border p-4 space-y-2.5 ${

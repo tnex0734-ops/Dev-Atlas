@@ -64,5 +64,7 @@ describe('GoogleDocsLinkPanel UI Flow', () => {
 
     expect(await screen.findByText(/External Document Sync History \(1\)/i)).toBeInTheDocument();
     expect(screen.getByText(/not-applicable-demo/i)).toBeInTheDocument();
+    expect(screen.getByTestId('live-google-doc-preview')).toHaveTextContent(/Updated Live/i);
+    expect(screen.getByTestId('live-google-doc-preview')).toHaveTextContent(/MTG-SIGN-024/);
   });
 });

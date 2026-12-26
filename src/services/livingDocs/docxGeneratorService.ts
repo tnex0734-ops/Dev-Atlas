@@ -746,3 +746,74 @@ export async function downloadMeetingDocx(meeting: ProjectMeeting): Promise<{
     sha256: pkg.sha256,
   };
 }
+
+export async function downloadDocumentTextAsDocx(
+  title: string,
+  textContent: string
+): Promise<{ fileName: string; byteSize: number }> {
+  const xmlDoc = parseXmlString(
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W_NS}"><w:body/></w:document>`
+  );
+  const body = xmlDoc.getElementsByTagNameNS(W_NS, 'body')[0];
+  if (!body) throw new Error('Unable to build DOCX body.');
+
+  appendTextParagraph(xmlDoc, body, title || 'Connected Meeting Document', {
+    styleId: 'Title',
+    spaceAfterTwips: '140',
+  });
+
+  const lines = (textContent || '').split(/\r?\n/);
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const isHeading =
+      /^(MEETING UPDATE|[1-9]\.\s|Meeting Updates|Architecture Overview|Decisions|Action Items|Executive Summary|Next Steps|Open Questions|Security|Requirements|Confirmed Decisions)/i.test(
+        trimmed
+      );
+    appendTextParagraph(xmlDoc, body, trimmed, {
+      styleId: isHeading ? 'Heading2' : undefined,
+      bold: isHeading,
+      spaceAfterTwips: isHeading ? '80' : '90',
+    });
+  }
+
+  const sectPr = createW(xmlDoc, 'sectPr');
+  const pgSz = createW(xmlDoc, 'pgSz');
+  setW(pgSz, 'w', '12240');
+  setW(pgSz, 'h', '15840');
+  const pgMar = createW(xmlDoc, 'pgMar');
+  setW(pgMar, 'top', '1152');
+  setW(pgMar, 'right', '1152');
+  setW(pgMar, 'bottom', '1152');
+  setW(pgMar, 'left', '1152');
+  sectPr.appendChild(pgSz);
+  sectPr.appendChild(pgMar);
+  body.appendChild(sectPr);
+
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', buildContentTypesXml());
+  zip.file('_rels/.rels', buildRootRelsXml());
+  zip.file('word/_rels/document.xml.rels', buildDocumentRelsXml());
+  zip.file('word/styles.xml', buildStylesXml());
+  zip.file('word/document.xml', serializeXmlDocument(xmlDoc));
+
+  const bytes = await zip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+    mimeType: DOCX_MIME,
+  });
+  const fileName = `${sanitizeDocxFileName(title || 'Google_Document').replace(/\s+/g, '_')}.docx`;
+  const check = await inspectDocxPackage(bytes, fileName);
+  if (!check.valid) throw new Error(check.error || 'Invalid generated DOCX package.');
+
+  const blob = uint8ArrayToBlob(bytes, DOCX_MIME);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { fileName, byteSize: bytes.byteLength };
+}

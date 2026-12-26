@@ -125,6 +125,8 @@ export class GoogleDocsProvider implements DocumentProvider {
         verified: boolean;
         verificationSummary: string;
         providerResponseSummary?: string;
+        updatedDocJson?: GoogleDocsApiDocument;
+        updatedTextContent?: string;
         error?: string;
       }>('/api/docs/google/update-docs', {
         method: 'POST',
@@ -137,7 +139,14 @@ export class GoogleDocsProvider implements DocumentProvider {
           verificationTokenText: request.meetingCode,
         }),
       });
-      return res;
+      const parsedUpdated = res.updatedDocJson
+        ? extractGoogleDocSections(res.updatedDocJson)
+        : undefined;
+      return {
+        ...res,
+        updatedTextContent: parsedUpdated?.textContent || res.updatedTextContent,
+        updatedSections: parsedUpdated?.sections,
+      };
     } catch (err) {
       const e = err as Error & { conflict?: boolean };
       return {
@@ -303,7 +312,18 @@ export class GoogleDriveDocxProvider implements DocumentProvider {
           verificationTokenText: request.meetingCode,
         }),
       });
-      return res;
+      return {
+        ...res,
+        updatedTextContent: rechecked.documentText,
+        updatedSections: rechecked.headings.map((h) => ({
+          heading: h.label,
+          normalizedHeading: normalizeHeadingName(h.label),
+          level: h.level || 2,
+          startIndex: h.paragraphIndex,
+          endIndex: h.paragraphIndex + 1,
+          contentPreview: h.sampleParagraphText || '',
+        })),
+      };
     } catch (err) {
       const e = err as Error & { conflict?: boolean };
       return {
@@ -407,10 +427,13 @@ export class LocalDemoDocumentProvider implements DocumentProvider {
       };
     }
     this.demoRevision += 1;
+    const baseText = (await this.readDocument()).textContent;
+    const combinedPreview = `${baseText}\n\nMeeting Updates\n${request.formattedUpdateText}`;
     return {
       success: true,
       newRevisionId: `local-rev-${this.demoRevision}`,
       verified: false, // Truthful: NOT an external Google Doc verification!
+      updatedTextContent: combinedPreview,
       verificationSummary:
         'LOCAL DEMO ONLY — simulated revision incremented in browser memory. No external Google Doc was modified.',
       providerResponseSummary: `LocalDemoDocumentProvider revision local-rev-${this.demoRevision}`,

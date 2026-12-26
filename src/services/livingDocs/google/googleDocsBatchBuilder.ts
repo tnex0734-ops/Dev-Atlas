@@ -99,7 +99,7 @@ export function extractGoogleDocSections(doc: GoogleDocsApiDocument): {
 
 export interface GoogleDocsBatchUpdatePayload {
   requests: Array<Record<string, unknown>>;
-  writeControl: {
+  writeControl?: {
     requiredRevisionId: string;
   };
 }
@@ -189,10 +189,17 @@ export function buildGoogleDocsBatchUpdate(options: {
     }
   }
 
-  return {
-    requests,
-    writeControl: {
-      requiredRevisionId: options.requiredRevisionId,
-    },
-  };
+  const includeWriteControl =
+    Boolean(options.requiredRevisionId) && !options.requiredRevisionId.startsWith('sha-');
+
+  return includeWriteControl
+    ? {
+        requests,
+        writeControl: {
+          requiredRevisionId: options.requiredRevisionId,
+        },
+      }
+    : {
+        requests,
+      };
 }

@@ -66,6 +66,7 @@ export const googleDocumentSyncService = {
         lastModifiedTime: meta.modifiedTime,
         syncStatus: 'awaiting-approval',
         sections: readRes.sections,
+        liveTextContent: readRes.textContent,
         createdBy: options.actorName,
         createdAt: now,
         updatedAt: now,
@@ -127,6 +128,7 @@ export const googleDocumentSyncService = {
       eTag: readRes.eTag || meta.eTag,
       syncStatus: meta.canEdit ? 'awaiting-approval' : 'prepared',
       sections: readRes.sections,
+      liveTextContent: readRes.textContent,
       createdBy: options.actorName,
       createdAt: now,
       updatedAt: now,
@@ -269,6 +271,8 @@ export const googleDocumentSyncService = {
       ...options.linkedDocument,
       lastKnownRevision: writeRes.newRevisionId || options.linkedDocument.lastKnownRevision,
       syncStatus: nextStatus,
+      sections: writeRes.updatedSections || options.linkedDocument.sections,
+      liveTextContent: writeRes.updatedTextContent || options.linkedDocument.liveTextContent,
       updatedAt: now,
     };
     documentSyncRepository.saveLinkedDocument(updatedDocument);
