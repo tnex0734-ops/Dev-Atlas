@@ -26,13 +26,18 @@ function sendJson(res: ServerResponse, status: number, payload: unknown) {
   res.end(JSON.stringify(payload));
 }
 
+function cleanEnv(value?: string): string {
+  const trimmed = (value || '').trim();
+  return trimmed.replace(/^(['"])(.*)\1$/, '$2').trim();
+}
+
 function sanitizeHeader(value: string): string {
   return value.replace(/[\r\n]+/g, ' ').trim();
 }
 
 function verifyBearerKey(authHeader: string | undefined, expected: string): boolean {
   if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
-  const provided = authHeader.slice('Bearer '.length).trim();
+  const provided = cleanEnv(authHeader.slice('Bearer '.length));
   const a = Buffer.from(provided, 'utf8');
   const b = Buffer.from(expected, 'utf8');
   if (a.length !== b.length) return false;
@@ -79,9 +84,9 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 }
 
 async function refreshTokenIfConfigured(): Promise<{ token?: string; error?: string }> {
-  const clientId = process.env.GMAIL_CLIENT_ID?.trim();
-  const clientSecret = process.env.GMAIL_CLIENT_SECRET?.trim();
-  const refreshToken = process.env.GMAIL_REFRESH_TOKEN?.trim();
+  const clientId = cleanEnv(process.env.GMAIL_CLIENT_ID);
+  const clientSecret = cleanEnv(process.env.GMAIL_CLIENT_SECRET);
+  const refreshToken = cleanEnv(process.env.GMAIL_REFRESH_TOKEN);
   if (!clientId || !clientSecret || !refreshToken) return {};
 
   if (cachedToken && cachedToken.expiresAtMs > Date.now() + 60_000) {
@@ -140,7 +145,7 @@ async function sendMessage(options: {
     });
 
   const refreshResult = await refreshTokenIfConfigured();
-  let token = refreshResult.token || process.env.GMAIL_OAUTH_ACCESS_TOKEN?.trim();
+  let token = refreshResult.token || cleanEnv(process.env.GMAIL_OAUTH_ACCESS_TOKEN);
   if (!token) {
     return {
       ok: false,
@@ -182,7 +187,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  const adminKey = process.env.HR_EMAIL_API_KEY?.trim();
+  const adminKey = cleanEnv(process.env.HR_EMAIL_API_KEY);
   if (!adminKey) {
     sendJson(res, 503, {
       sent: [],
@@ -193,8 +198,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     });
     return;
   }
+  if (!req.headers.authorization || !req.headers.authorization.startsWith('Bearer ')) {
+    sendJson(res, 401, {
+      error:
+        'Missing Server HR Email API Key: enter the exact HR_EMAIL_API_KEY password you saved in Vercel into the "Server HR Email API Key" box above.',
+    });
+    return;
+  }
   if (!verifyBearerKey(req.headers.authorization, adminKey)) {
-    sendJson(res, 401, { error: 'Unauthorized: invalid or missing HR email API key.' });
+    sendJson(res, 401, {
+      error:
+        'Invalid Server HR Email API Key: the key entered in the box does not match the HR_EMAIL_API_KEY saved in Vercel Environment Variables (check spelling or re-save HR_EMAIL_API_KEY in Vercel + Redeploy).',
+    });
     return;
   }
 
@@ -218,7 +233,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
 
-    const sender = process.env.GMAIL_SENDER_ADDRESS?.trim();
+    const sender = cleanEnv(process.env.GMAIL_SENDER_ADDRESS) || undefined;
     const sent: Array<{ idempotencyKey: string; toEmail: string; providerMessageId: string }> = [];
     const failed: Array<{ toEmail: string; error: string }> = [];
     let skippedDuplicates = 0;

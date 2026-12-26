@@ -121,6 +121,7 @@ export const HRWorkspaceView: React.FC = () => {
   const [emailRejectionConfirmed, setEmailRejectionConfirmed] = useState(false);
   const [emailApiStatus, setEmailApiStatus] = useState<BackendEmailStatus | null>(null);
   const [serverApiKeyInput, setServerApiKeyInput] = useState(''); // In-memory only; never persisted
+  const [showServerApiKey, setShowServerApiKey] = useState(false);
   const [isSendingGmail, setIsSendingGmail] = useState(false);
   const [gmailSendError, setGmailSendError] = useState<string | null>(null);
 
@@ -1749,18 +1750,32 @@ export const HRWorkspaceView: React.FC = () => {
 
                 {emailApiStatus?.requiresAuthKey && emailApiStatus.configured && (
                   <div className="space-y-1">
-                    <label htmlFor="hr-server-api-key" className="block text-[11px] font-semibold text-[#3f3f46]">
-                      Server HR Email API Key (in-memory only, never saved)
-                    </label>
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="hr-server-api-key" className="block text-[11px] font-semibold text-[#3f3f46]">
+                        Server HR Email API Key (exact password saved as HR_EMAIL_API_KEY in Vercel)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowServerApiKey((v) => !v)}
+                        className="text-[11px] font-semibold text-[#C2410C] hover:underline cursor-pointer"
+                      >
+                        {showServerApiKey ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
                     <input
                       id="hr-server-api-key"
-                      type="password"
+                      type={showServerApiKey ? 'text' : 'password'}
                       autoComplete="off"
                       value={serverApiKeyInput}
                       onChange={(e) => setServerApiKeyInput(e.target.value)}
-                      placeholder="Enter HR_EMAIL_API_KEY for production send"
+                      placeholder="Type the HR_EMAIL_API_KEY password you set in Vercel"
                       className="w-full rounded-lg border border-[#E4DDD2] bg-white px-3 py-1.5 text-xs text-[#18181b]"
                     />
+                    {!serverApiKeyInput.trim() && (
+                      <p className="text-[11px] text-amber-800">
+                        Required on Vercel: type your custom <code className="font-mono">HR_EMAIL_API_KEY</code> (not your Gmail password or Google Client Secret).
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -1801,6 +1816,7 @@ export const HRWorkspaceView: React.FC = () => {
                     type="button"
                     disabled={
                       Boolean(emailApiStatus && !emailApiStatus.configured) ||
+                      Boolean(emailApiStatus?.requiresAuthKey && !serverApiKeyInput.trim()) ||
                       isSendingGmail ||
                       emailPreviewBatch.messages.length === 0 ||
                       !emailHumanConfirmed ||

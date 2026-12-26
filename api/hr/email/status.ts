@@ -18,6 +18,11 @@ function maskEmailHint(email?: string): string | null {
   return `${local.slice(0, Math.min(2, local.length))}***@${domain}`;
 }
 
+function cleanEnv(value?: string): string {
+  const trimmed = (value || '').trim();
+  return trimmed.replace(/^(['"])(.*)\1$/, '$2').trim();
+}
+
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   if (req.method !== 'GET') {
     sendJson(res, 405, { error: 'Method not allowed.' });
@@ -25,12 +30,12 @@ export default function handler(req: IncomingMessage, res: ServerResponse) {
   }
 
   const hasRefreshSet = Boolean(
-    process.env.GMAIL_CLIENT_ID?.trim() &&
-      process.env.GMAIL_CLIENT_SECRET?.trim() &&
-      process.env.GMAIL_REFRESH_TOKEN?.trim()
+    cleanEnv(process.env.GMAIL_CLIENT_ID) &&
+      cleanEnv(process.env.GMAIL_CLIENT_SECRET) &&
+      cleanEnv(process.env.GMAIL_REFRESH_TOKEN)
   );
-  const hasStaticToken = Boolean(process.env.GMAIL_OAUTH_ACCESS_TOKEN?.trim());
-  const hasAdminKey = Boolean(process.env.HR_EMAIL_API_KEY?.trim());
+  const hasStaticToken = Boolean(cleanEnv(process.env.GMAIL_OAUTH_ACCESS_TOKEN));
+  const hasAdminKey = Boolean(cleanEnv(process.env.HR_EMAIL_API_KEY));
   const configured = hasAdminKey && (hasRefreshSet || hasStaticToken);
 
   let reason: string;
