@@ -39,16 +39,11 @@ export const ReleaseReadinessView: React.FC = () => {
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Gauge className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Release Readiness Gating Radar
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Objective Go/No-Go checklist evaluating QA pass thresholds, blocker defects, Figma spec sign-offs, and security audits.
-          </p>
+        <div className="flex items-center gap-2">
+          <Gauge className="h-5 w-5 text-[#171717]" />
+          <h1 className="type-page-title text-[#18181b]">
+            Release Readiness Gating Radar
+          </h1>
         </div>
 
         <button

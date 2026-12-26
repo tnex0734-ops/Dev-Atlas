@@ -25,14 +25,23 @@ export const SecondBrainView: React.FC = () => {
   const [quickTitle, setQuickTitle] = useState('');
   const [quickContent, setQuickContent] = useState('');
   const [quickTags, setQuickTags] = useState('Scratchpad, Architecture');
+  const [noteFormError, setNoteFormError] = useState('');
 
   const handleCreateNote = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickTitle.trim() || !quickContent.trim()) return;
+    if (quickTitle.trim().length < 3) {
+      setNoteFormError('Enter a note topic (at least 3 characters).');
+      return;
+    }
+    if (quickContent.trim().length < 10) {
+      setNoteFormError('Capture at least 10 characters of scratchpad notes.');
+      return;
+    }
+    setNoteFormError('');
 
     addSecondBrainNote(
-      quickTitle,
-      quickContent,
+      quickTitle.trim(),
+      quickContent.trim(),
       quickTags.split(',').map((t) => t.trim()).filter(Boolean)
     );
 
@@ -82,20 +91,18 @@ export const SecondBrainView: React.FC = () => {
         <>
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-            <div>
-              <div className="flex items-center gap-2">
-                <BrainCircuit className="h-5 w-5 text-[#171717]" />
-                <h1 className="type-page-title text-[#18181b]">
-                  Second Brain & AI Note Refiner
-                </h1>
-              </div>
-              <p className="mt-1 text-sm text-[#4d4d4d]">
-                Jot down messy, unstructured developer scratchpad thoughts during coding. Trigger AI refinement into structured specs, takeaways, and action items with one click.
-              </p>
+            <div className="flex items-center gap-2">
+              <BrainCircuit className="h-5 w-5 text-[#171717]" />
+              <h1 className="type-page-title text-[#18181b]">
+                Second Brain & AI Note Refiner
+              </h1>
             </div>
 
             <button
-              onClick={() => setQuickCaptureModalOpen(true)}
+              onClick={() => {
+                setNoteFormError('');
+                setQuickCaptureModalOpen(true);
+              }}
               className="flex items-center gap-2 rounded-[6px] bg-[#171717] px-4 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-[#333333] transition-all shadow-[0px_1px_2px_rgba(0,0,0,0.08)] self-start sm:self-auto"
             >
               <PenTool className="h-4 w-4" />
@@ -148,9 +155,6 @@ export const SecondBrainView: React.FC = () => {
 
             {/* Raw Thought / Scratchpad Section */}
             <div>
-              <span className="text-xs font-mono uppercase tracking-wider text-[#52525b] font-semibold block mb-1.5">
-                Developer Raw Scratchpad Note:
-              </span>
               <p className="text-xs sm:text-sm text-[#4d4d4d] leading-relaxed bg-[#fafafa] p-4 rounded-[8px] border border-[#ebebeb] italic">
                 "{note.rawContent}"
               </p>
@@ -247,44 +251,61 @@ export const SecondBrainView: React.FC = () => {
       {/* Quick Capture Modal */}
       <Modal
         isOpen={isQuickCaptureModalOpen}
-        onClose={() => setQuickCaptureModalOpen(false)}
+        onClose={() => {
+          setNoteFormError('');
+          setQuickCaptureModalOpen(false);
+        }}
         title="Quick Capture Scratchpad Note"
         subtitle="Capture raw architectural notes for instant AI synthesis."
       >
-        <form onSubmit={handleCreateNote} className="space-y-4">
+        <form onSubmit={handleCreateNote} noValidate className="space-y-4">
+          {noteFormError && (
+            <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {noteFormError}
+            </div>
+          )}
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="note-title-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Note Topic / Title
             </label>
             <input
+              id="note-title-input"
               type="text"
               required
               value={quickTitle}
-              onChange={(e) => setQuickTitle(e.target.value)}
+              onChange={(e) => {
+                setQuickTitle(e.target.value);
+                if (noteFormError) setNoteFormError('');
+              }}
               placeholder="e.g. Biometric timeout workaround on Samsung Knox"
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="note-content-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Raw Scratchpad Thoughts
             </label>
             <textarea
+              id="note-content-input"
               rows={4}
               required
               value={quickContent}
-              onChange={(e) => setQuickContent(e.target.value)}
+              onChange={(e) => {
+                setQuickContent(e.target.value);
+                if (noteFormError) setNoteFormError('');
+              }}
               placeholder="Dump rough bullet points, stack traces, code snippets, or rationale..."
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none leading-relaxed"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="note-tags-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Tags (Comma separated)
             </label>
             <input
+              id="note-tags-input"
               type="text"
               value={quickTags}
               onChange={(e) => setQuickTags(e.target.value)}
@@ -295,7 +316,10 @@ export const SecondBrainView: React.FC = () => {
           <div className="pt-4 border-t border-[#ebebeb] flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => setQuickCaptureModalOpen(false)}
+              onClick={() => {
+                setNoteFormError('');
+                setQuickCaptureModalOpen(false);
+              }}
               className="rounded-[6px] border border-[#ebebeb] bg-white px-4 py-2 text-xs text-[#4d4d4d] hover:bg-[#fafafa]"
             >
               Cancel

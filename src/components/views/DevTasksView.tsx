@@ -62,6 +62,8 @@ export const DevTasksView: React.FC = () => {
   const { devTasks, updateTaskStatus, createDevTask, deleteDevTask, setActiveSection, showToast } = useProject();
   const [isNewTaskModalOpen, setNewTaskModalOpen] = useState(false);
   const [selectedTaskForModal, setSelectedTaskForModal] = useState<DevTask | null>(null);
+  const [taskPriorityFilter, setTaskPriorityFilter] = useState<'ALL' | PriorityType>('ALL');
+  const [taskFormError, setTaskFormError] = useState('');
 
   // Drag and Drop state
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -78,10 +80,14 @@ export const DevTasksView: React.FC = () => {
 
   const handleCreateTask = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskTitle.trim()) return;
+    if (taskTitle.trim().length < 4) {
+      setTaskFormError('Enter a descriptive task title (at least 4 characters).');
+      return;
+    }
+    setTaskFormError('');
 
     createDevTask({
-      title: taskTitle,
+      title: taskTitle.trim(),
       requirementId: 'prd-main-01',
       requirementTitle: taskRequirementTitle,
       status: 'todo',
@@ -153,14 +159,23 @@ export const DevTasksView: React.FC = () => {
               <h1 className="type-page-title text-[#18181b]">
                 Developer Tasks & Kanban
               </h1>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#52525b] font-sans">
-                Drag and drop cards across columns to update task progress in real time.
-              </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            aria-label="Filter tasks by priority"
+            value={taskPriorityFilter}
+            onChange={(e) => setTaskPriorityFilter(e.target.value as 'ALL' | PriorityType)}
+            className="rounded-lg border border-[#EBE5DC] bg-white px-3 py-2 text-xs font-semibold text-[#18181b] focus:border-[#FF6039] focus:outline-none cursor-pointer"
+          >
+            <option value="ALL">All Priorities</option>
+            <option value="P0">P0 - Critical</option>
+            <option value="P1">P1 - High</option>
+            <option value="P2">P2 - Medium</option>
+            <option value="P3">P3 - Low</option>
+          </select>
           <button
             onClick={() => setActiveSection('prompts')}
             className="btn-secondary-dark"
@@ -169,7 +184,10 @@ export const DevTasksView: React.FC = () => {
             <span>Prompt AI (@ Files)</span>
           </button>
           <button
-            onClick={() => setNewTaskModalOpen(true)}
+            onClick={() => {
+              setTaskFormError('');
+              setNewTaskModalOpen(true);
+            }}
             className="btn-primary-orange"
           >
             <Plus className="h-4 w-4" />
@@ -184,7 +202,9 @@ export const DevTasksView: React.FC = () => {
       {/* 4-Column Drag-and-Drop Kanban Board */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
         {columns.map((col) => {
-          const colTasks = devTasks.filter((t) => t.status === col.id);
+          const colTasks = devTasks.filter(
+            (t) => t.status === col.id && (taskPriorityFilter === 'ALL' || t.priority === taskPriorityFilter)
+          );
           const isOver = activeDragCol === col.id;
 
           return (
@@ -274,10 +294,6 @@ export const DevTasksView: React.FC = () => {
                         <h4 className="font-sans font-bold text-sm text-[#18181b] group-hover:text-[#E54D26] transition-colors leading-snug">
                           {task.title}
                         </h4>
-
-                        <p className="text-xs text-[#52525b] line-clamp-2 leading-relaxed font-sans">
-                          {task.contextSummary}
-                        </p>
 
                         {/* Tech Stack Tags */}
                         <div className="flex flex-wrap gap-1.5 pt-1">
@@ -486,20 +502,32 @@ export const DevTasksView: React.FC = () => {
       {/* New Task Modal */}
       <Modal
         isOpen={isNewTaskModalOpen}
-        onClose={() => setNewTaskModalOpen(false)}
+        onClose={() => {
+          setTaskFormError('');
+          setNewTaskModalOpen(false);
+        }}
         title="Create New Sprint Task"
         subtitle="Add a task to the board with linked requirements."
       >
-        <form onSubmit={handleCreateTask} className="space-y-4 font-sans">
+        <form onSubmit={handleCreateTask} noValidate className="space-y-4 font-sans">
+          {taskFormError && (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {taskFormError}
+            </div>
+          )}
           <div>
-            <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="task-title-input" className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
               Task Title
             </label>
             <input
+              id="task-title-input"
               type="text"
               required
               value={taskTitle}
-              onChange={(e) => setTaskTitle(e.target.value)}
+              onChange={(e) => {
+                setTaskTitle(e.target.value);
+                if (taskFormError) setTaskFormError('');
+              }}
               placeholder="e.g. Implement Google Pay fallback recovery loop"
               className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2.5 text-xs sm:text-sm text-[#18181b] focus:border-[#FF6039] focus:outline-none"
             />
@@ -507,10 +535,11 @@ export const DevTasksView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="task-priority-select" className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 Priority
               </label>
               <select
+                id="task-priority-select"
                 value={taskPriority}
                 onChange={(e) => setTaskPriority(e.target.value as PriorityType)}
                 className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2.5 text-xs text-[#18181b] focus:border-[#FF6039] focus:outline-none"
@@ -523,10 +552,11 @@ export const DevTasksView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="task-tags-input" className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
                 Tech Stack
               </label>
               <input
+                id="task-tags-input"
                 type="text"
                 value={taskTags}
                 onChange={(e) => setTaskTags(e.target.value)}
@@ -537,10 +567,11 @@ export const DevTasksView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="task-context-input" className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
               Context & Notes
             </label>
             <textarea
+              id="task-context-input"
               rows={3}
               value={taskContext}
               onChange={(e) => setTaskContext(e.target.value)}
@@ -552,7 +583,10 @@ export const DevTasksView: React.FC = () => {
           <div className="pt-4 border-t border-[#EBE5DC] flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => setNewTaskModalOpen(false)}
+              onClick={() => {
+                setTaskFormError('');
+                setNewTaskModalOpen(false);
+              }}
               className="btn-secondary-dark"
             >
               Cancel

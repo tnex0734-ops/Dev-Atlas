@@ -16,22 +16,15 @@ export const IncidentsView: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <RadioTower className="h-5 w-5 text-[#ee0000]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Production Incidents & SRE Log
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Real-time telemetry spikes, active incident triages, affected user counts, and root cause post-mortems.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <RadioTower className="h-5 w-5 text-[#ee0000]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Production Incidents ({incidents.length})
+          </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <StatusBadge label="SRE Incident Response: Normal" variant="green" dot />
-        </div>
+        <StatusBadge label={incidents.length === 0 ? 'All Systems Nominal' : 'Active Triage'} variant={incidents.length === 0 ? 'green' : 'amber'} dot />
       </div>
 
       {/* Incidents List */}

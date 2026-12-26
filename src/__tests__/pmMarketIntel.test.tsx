@@ -121,4 +121,54 @@ describe('PM Intelligence — 18-Row Feedback CSV, Provenance & Competitor Fixtu
     expect(screen.getByRole('region', { name: /Confirmed source fact/i })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /AI inference interpretation/i })).toBeInTheDocument();
   });
+
+  it('renders multi-source feedback channels + charts, validates Log Feedback inputs, and blocks invalid or duplicate competitor URLs', () => {
+    const { unmount } = render(
+      <ProjectProvider>
+        <FeedbackHubView />
+      </ProjectProvider>
+    );
+
+    // Restored charts & multi-source channel summary strip
+    expect(screen.getByRole('heading', { name: /Channel Volume & Impact/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Sentiment/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /App Store/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Play \/ Android/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /GitHub SDKs/i })).toBeInTheDocument();
+
+    // Open Log Feedback modal & test client validation errors
+    fireEvent.click(screen.getByRole('button', { name: /Log Feedback/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save Feedback/i }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    // Reject non-https URLs cleanly
+    fireEvent.change(screen.getByLabelText(/User Handle/i), { target: { value: '@play_tester' } });
+    fireEvent.change(screen.getByLabelText(/Feedback Comment/i), {
+      target: { value: 'Play Store session replay upload stalls after app resume.' },
+    });
+    fireEvent.change(screen.getByLabelText(/Source URL/i), { target: { value: 'http://play.google.com/store' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Feedback/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/https:\/\//i);
+
+    unmount();
+
+    // Competitor Intelligence validation checks
+    render(
+      <ProjectProvider>
+        <CompetitorIntelligenceView />
+      </ProjectProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Add Source/i }));
+    fireEvent.change(screen.getByLabelText(/Competitor Name/i), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Source/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 2 characters/i);
+
+    fireEvent.change(screen.getByLabelText(/Competitor Name/i), { target: { value: 'GrowthBook' } });
+    fireEvent.change(screen.getByLabelText(/Official Release URL/i), {
+      target: { value: 'https://github.com/growthbook/growthbook/releases' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save Source/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/already registered/i);
+  });
 });

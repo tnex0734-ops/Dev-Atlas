@@ -17,22 +17,15 @@ export const ReleasesView: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Server className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Releases & Post-Deployment Sentiment Delta
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Closed-loop verification measuring whether shipping a release actually eliminated user complaints and boosted satisfaction.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <Server className="h-5 w-5 text-[#171717]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Releases ({releases.length})
+          </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <StatusBadge label="Closed-Loop Verification Active" variant="green" dot />
-        </div>
+        <StatusBadge label="Production Track" variant="green" dot />
       </div>
 
       {/* Releases Cards */}

@@ -200,8 +200,31 @@ export const AppleLogo: React.FC<LogoProps> = ({ className = 'h-4 w-4' }) => (
 );
 
 /**
- * Universal Brand Logo Component
+ * Hacker News Y Combinator Vector Icon
  */
+export const HackerNewsLogo: React.FC<LogoProps> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 512 512" className={className} xmlns="http://www.w3.org/2000/svg" aria-label="Hacker News Logo">
+    <rect width="512" height="512" rx="96" fill="#FF6600" />
+    <path
+      fill="#FFFFFF"
+      d="M158 128h46l52 104 52-104h46l-76 142v114h-44V270L158 128z"
+    />
+  </svg>
+);
+
+/**
+ * Stack Overflow Vector Icon
+ */
+export const StackOverflowLogo: React.FC<LogoProps> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 512 512" className={className} xmlns="http://www.w3.org/2000/svg" aria-label="Stack Overflow Logo">
+    <circle cx="256" cy="256" r="256" fill="#F48024" />
+    <path
+      fill="#FFFFFF"
+      d="M342 368v-72h32v104H138V296h32v72h172zm-140-40h108v-32H202v32zm5-56l105 22 7-31-105-22-7 31zm20-58l97 45 14-29-97-45-14 29zm35-55l83 69 20-25-83-69-20 25z"
+    />
+  </svg>
+);
+
 export const BrandLogo: React.FC<{ source: string; className?: string }> = ({
   source,
   className = 'h-4 w-4',
@@ -218,6 +241,10 @@ export const BrandLogo: React.FC<{ source: string; className?: string }> = ({
     case 'GitHub Issues':
     case 'GitHub':
       return <GitHubLogo className={className} />;
+    case 'Hacker News':
+      return <HackerNewsLogo className={className} />;
+    case 'Stack Overflow':
+      return <StackOverflowLogo className={className} />;
     case 'Support Desk':
       return <SupportDeskLogo className={className} />;
     case 'User Survey':

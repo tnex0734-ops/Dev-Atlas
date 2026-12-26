@@ -14,6 +14,7 @@ export interface LiveMarketPayload {
     description: string;
     updatedAt: string;
   } | null;
+  npmWeeklyDownloads?: number | null;
   feedbackItems: FeedbackItem[];
   featureRequests: FeatureRequest[];
   competitorWatchlist: CompetitorWatchlistItem[];

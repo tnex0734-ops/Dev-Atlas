@@ -52,6 +52,8 @@ import {
   AppStoreLogo,
   DiscordLogo,
   GitHubLogo,
+  HackerNewsLogo,
+  StackOverflowLogo,
   SupportDeskLogo,
   SurveyLogo,
   AllChannelsLogo,
@@ -76,60 +78,86 @@ export const FeedbackHubView: React.FC = () => {
   const [selectedSentiment, setSelectedSentiment] = useState<string>('All');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showCharts, setShowCharts] = useState(false);
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [selectedFeedbackForInspection, setSelectedFeedbackForInspection] = useState<FeedbackItem | null>(null);
 
-  // New feedback form state
+  // Validated New Feedback Form State
   const [newComment, setNewComment] = useState('');
-  const [newUserHandle, setNewUserHandle] = useState('@community_user');
-  const [newSource, setNewSource] = useState<any>('GitHub Issues');
+  const [newUserHandle, setNewUserHandle] = useState('');
+  const [newSource, setNewSource] = useState<FeedbackItem['source']>('Google Play');
   const [newSentiment, setNewSentiment] = useState<SentimentType>('negative');
-  const [newPlatform, setNewPlatform] = useState<PlatformType>('Web');
-  const [newRating, setNewRating] = useState(3);
+  const [newPlatform, setNewPlatform] = useState<PlatformType>('Android');
+  const [newRating, setNewRating] = useState(4);
+  const [newSourceUrl, setNewSourceUrl] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
-  const sources = [
+  const sources: Array<'All' | FeedbackItem['source']> = [
     'All',
-    'GitHub Issues',
-    'Support Desk',
-    'User Survey',
-    'Discord',
-    'Google Play',
     'App Store',
+    'GitHub Issues',
+    'Hacker News',
+    'Stack Overflow',
+    'Support Desk',
+    'Google Play',
     'Reddit',
+    'Discord',
+    'User Survey',
   ];
 
-  const playStoreReviews = feedback.filter((f) => f.source === 'Google Play');
-  const redditReviews = feedback.filter((f) => f.source === 'Reddit');
-  const appStoreReviews = feedback.filter((f) => f.source === 'App Store');
+  const appStoreItems = feedback.filter((f) => f.source === 'App Store');
+  const androidOrPlayItems = feedback.filter((f) => f.source === 'Google Play' || f.platform === 'Android');
+  const githubItems = feedback.filter((f) => f.source === 'GitHub Issues');
+  const communityItems = feedback.filter((f) => f.source === 'Hacker News' || f.source === 'Stack Overflow' || f.source === 'Reddit');
+
+  const avgAppStoreRating =
+    appStoreItems.length > 0
+      ? (appStoreItems.reduce((sum, f) => sum + (f.rating || 0), 0) / appStoreItems.length).toFixed(1)
+      : '—';
+
+  const positivePct =
+    feedback.length > 0
+      ? Math.round((feedback.filter((f) => f.sentiment === 'positive').length / feedback.length) * 100)
+      : 0;
 
   const filteredFeedback = feedback.filter((item) => {
     const matchesSource = selectedSource === 'All' || item.source === selectedSource;
     const matchesSentiment = selectedSentiment === 'All' || item.sentiment === selectedSentiment;
     const matchesPlatform = selectedPlatform === 'All' || item.platform === selectedPlatform;
+    const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      item.comment.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.userHandle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.source.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.aiSummary && item.aiSummary.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (item.productArea && item.productArea.toLowerCase().includes(searchQuery.toLowerCase()));
+      !q ||
+      item.comment.toLowerCase().includes(q) ||
+      item.userHandle.toLowerCase().includes(q) ||
+      item.source.toLowerCase().includes(q) ||
+      Boolean(item.aiSummary && item.aiSummary.toLowerCase().includes(q)) ||
+      Boolean(item.productArea && item.productArea.toLowerCase().includes(q));
     return matchesSource && matchesSentiment && matchesPlatform && matchesSearch;
   });
 
-  // Bar Graph Data: Reviews & Impact by Channel
+  // Bar Graph Data: Real dynamic volume & average impact by active channel
   const channelBarData = [
-    { channel: 'Google Play', reviews: playStoreReviews.length || 4, severity: 92 },
-    { channel: 'Reddit', reviews: redditReviews.length || 4, severity: 74 },
-    { channel: 'App Store', reviews: appStoreReviews.length || 1, severity: 65 },
-    { channel: 'GitHub', reviews: feedback.filter((f) => f.source.includes('GitHub')).length || 2, severity: 80 },
-    { channel: 'Discord', reviews: feedback.filter((f) => f.source === 'Discord').length || 1, severity: 55 },
-  ];
+    { label: 'App Store', items: appStoreItems },
+    { label: 'GitHub', items: githubItems },
+    { label: 'Hacker News', items: feedback.filter((f) => f.source === 'Hacker News') },
+    { label: 'Stack Overflow', items: feedback.filter((f) => f.source === 'Stack Overflow') },
+    { label: 'Google Play', items: feedback.filter((f) => f.source === 'Google Play') },
+    { label: 'Support', items: feedback.filter((f) => f.source === 'Support Desk') },
+  ]
+    .filter((row) => row.items.length > 0 || row.label === 'App Store' || row.label === 'GitHub')
+    .map((row) => ({
+      channel: row.label,
+      count: row.items.length,
+      impact:
+        row.items.length > 0
+          ? Math.round(row.items.reduce((acc, x) => acc + (x.impactScore || 65), 0) / row.items.length)
+          : 0,
+    }));
 
-  // Circle / Donut Graph Data: Customer Sentiment
+  // Donut Chart Data: Computed strictly from current feedback records
   const sentimentDistribution = [
-    { name: 'Positive Reviews', value: feedback.filter((f) => f.sentiment === 'positive').length || 9, color: '#10B981' },
-    { name: 'Neutral Questions', value: feedback.filter((f) => f.sentiment === 'neutral').length || 1, color: '#F59E0B' },
-    { name: 'Critical Issues', value: feedback.filter((f) => f.sentiment === 'negative').length || 2, color: '#FF6039' },
+    { name: 'Positive', value: feedback.filter((f) => f.sentiment === 'positive').length, color: '#10B981' },
+    { name: 'Neutral', value: feedback.filter((f) => f.sentiment === 'neutral').length, color: '#F59E0B' },
+    { name: 'Negative / Issues', value: feedback.filter((f) => f.sentiment === 'negative').length, color: '#FF6039' },
   ];
 
   const CustomChartTooltip = ({ active, payload, label }: any) => {
@@ -154,29 +182,56 @@ export const FeedbackHubView: React.FC = () => {
 
   const handleAddFeedback = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim()) return;
+    setFormError(null);
+    const trimmedComment = newComment.trim();
+    const trimmedHandle = newUserHandle.trim();
+    const trimmedUrl = newSourceUrl.trim();
 
+    if (trimmedHandle.length < 2) {
+      setFormError('Enter a valid user handle (at least 2 characters).');
+      return;
+    }
+    if (trimmedComment.length < 10) {
+      setFormError('Feedback comment must be at least 10 characters.');
+      return;
+    }
+    if (trimmedUrl) {
+      try {
+        const parsed = new URL(trimmedUrl);
+        if (parsed.protocol !== 'https:') {
+          setFormError('Source URL must start with https://.');
+          return;
+        }
+      } catch {
+        setFormError('Enter a valid https:// source URL or leave it blank.');
+        return;
+      }
+    }
+
+    const clampedRating = Math.min(5, Math.max(1, Number(newRating) || 4));
     addFeedbackItem({
       source: newSource,
-      userHandle: newUserHandle,
-      comment: newComment,
+      userHandle: trimmedHandle.startsWith('@') ? trimmedHandle : `@${trimmedHandle}`,
+      comment: trimmedComment,
       sentiment: newSentiment,
       platform: newPlatform,
-      rating: newRating,
-      appVersion: 'v1.4.0',
-      aiSummary: `User reported ${newSentiment} issue on ${newPlatform} via ${newSource}.`,
-      aiKeyTakeaway: newComment.length > 90 ? newComment.slice(0, 90) + '...' : newComment,
-      aiRecommendedAction: newSentiment === 'negative' ? 'Inspect error trace and schedule hotfix review.' : 'Acknowledge positive user sentiment.',
+      rating: clampedRating,
+      appVersion: 'PostHog / Manual',
+      aiSummary: `${newSource} (${newPlatform}): ${trimmedComment.slice(0, 72)}${trimmedComment.length > 72 ? '...' : ''}`,
       severity: newSentiment === 'negative' ? 'high' : 'low',
-      impactScore: newSentiment === 'negative' ? 78 : 50,
-      affectedUsersEstimate: 60,
-      productArea: newPlatform === 'Android' ? 'Android Mobile App' : newPlatform === 'iOS' ? 'iOS Mobile App' : 'Web App',
-      tags: ['Live Review', newPlatform, newSource],
+      impactScore: newSentiment === 'negative' ? 78 : 58,
+      affectedUsersEstimate: 45,
+      productArea: newPlatform === 'Android' ? 'Android Mobile App' : newPlatform === 'iOS' ? 'iOS Mobile App' : 'Web Platform',
+      tags: [newPlatform, newSource],
+      ...(trimmedUrl ? { sourceUrl: trimmedUrl } : {}),
     });
 
     setAddModalOpen(false);
     setNewComment('');
-    showToast(`Saved feedback from ${newSource}!`, 'success');
+    setNewUserHandle('');
+    setNewSourceUrl('');
+    setFormError(null);
+    showToast(`Logged feedback from ${newSource}.`, 'success');
   };
 
   const handlePromoteToPRD = (item: FeedbackItem) => {
@@ -251,6 +306,20 @@ export const FeedbackHubView: React.FC = () => {
             <span>Support</span>
           </span>
         );
+      case 'Hacker News':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-sans font-medium bg-orange-50 text-orange-900 border border-orange-200/80 shadow-2xs">
+            <HackerNewsLogo className="h-3.5 w-3.5 shrink-0" />
+            <span>Hacker News</span>
+          </span>
+        );
+      case 'Stack Overflow':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-sans font-medium bg-amber-50 text-amber-900 border border-amber-200/80 shadow-2xs">
+            <StackOverflowLogo className="h-3.5 w-3.5 shrink-0" />
+            <span>Stack Overflow</span>
+          </span>
+        );
       case 'User Survey':
       case 'Surveys':
         return (
@@ -293,17 +362,21 @@ export const FeedbackHubView: React.FC = () => {
                 PostHog Feedback &amp; Issues
               </h1>
               <span
-                className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                  liveMarketPayload?.liveFetched
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                    : 'bg-[#FAF7F2] text-[#52525b] border-[#E4DDD2]'
-                }`}
+                className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded border ${liveMarketPayload?.liveFetched
+                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                  : 'bg-[#FAF7F2] text-[#52525b] border-[#E4DDD2]'
+                  }`}
               >
-                {liveMarketPayload?.liveFetched ? 'Live • PostHog/posthog' : 'PostHog Snapshot'}
+                {liveMarketPayload?.liveFetched ? 'Live Multi-Source Sync' : 'PostHog Multi-Source'}
               </span>
+              {liveMarketPayload?.npmWeeklyDownloads && (
+                <span className="font-mono text-[10px] text-[#52525b] tabular-nums">
+                  {(liveMarketPayload.npmWeeklyDownloads / 1_000_000).toFixed(1)}M npm/wk
+                </span>
+              )}
               {liveMarketPayload?.posthogStatus && (
                 <span className="font-mono text-[10px] text-[#52525b]">
-                  Status: {liveMarketPayload.posthogStatus.description}
+                  {liveMarketPayload.posthogStatus.description}
                 </span>
               )}
             </div>
@@ -318,7 +391,7 @@ export const FeedbackHubView: React.FC = () => {
             className="btn-secondary-dark text-xs py-2 px-3 disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isSyncingLiveMarket ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>{isSyncingLiveMarket ? 'Syncing...' : 'Sync PostHog'}</span>
+            <span>{isSyncingLiveMarket ? 'Syncing...' : 'Sync Channels'}</span>
           </button>
           <button
             type="button"
@@ -329,17 +402,178 @@ export const FeedbackHubView: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setAddModalOpen(true)}
+            onClick={() => {
+              setFormError(null);
+              setAddModalOpen(true);
+            }}
             className="btn-primary-orange text-xs py-2 px-3.5"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Log Issue</span>
+            <span>Log Feedback</span>
           </button>
         </div>
       </div>
 
+      {/* Multi-Source Channel Summary Cards (Minimal text, clickable channel filters) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <button
+          type="button"
+          onClick={() => setSelectedSource(selectedSource === 'App Store' ? 'All' : 'App Store')}
+          className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${selectedSource === 'App Store' ? 'border-[#FF6039] bg-[#FFF9F6]' : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
+            }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181b]">
+              <AppStoreLogo className="h-4 w-4 shrink-0" />
+              App Store
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-sky-800 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200 tabular-nums">
+              {appStoreItems.length}
+            </span>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-2xl font-bold text-[#18181b]">{avgAppStoreRating}</span>
+            <span className="text-amber-500 text-xs" aria-hidden="true">★</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedPlatform(selectedPlatform === 'Android' ? 'All' : 'Android')}
+          className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${selectedPlatform === 'Android' ? 'border-[#FF6039] bg-[#FFF9F6]' : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
+            }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181b]">
+              <GooglePlayLogo className="h-4 w-4 shrink-0" />
+              Play / Android
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 tabular-nums">
+              {androidOrPlayItems.length}
+            </span>
+          </div>
+          <div className="mt-2.5 text-2xl font-bold text-[#18181b] tabular-nums">
+            {androidOrPlayItems.length}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedSource(selectedSource === 'GitHub Issues' ? 'All' : 'GitHub Issues')}
+          className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${selectedSource === 'GitHub Issues' ? 'border-[#FF6039] bg-[#FFF9F6]' : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
+            }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181b]">
+              <GitHubLogo className="h-4 w-4 shrink-0" />
+              GitHub SDKs
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-[#18181b] bg-zinc-100 px-2 py-0.5 rounded-full border border-zinc-200 tabular-nums">
+              {githubItems.length}
+            </span>
+          </div>
+          <div className="mt-2.5 text-2xl font-bold text-[#18181b] tabular-nums">
+            {githubItems.reduce((s, r) => s + (r.upvotes || 0), 0)}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedSource('All');
+            setSelectedPlatform('All');
+            setSelectedSentiment('All');
+          }}
+          className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${selectedSource === 'All' && selectedPlatform === 'All'
+            ? 'border-[#FF6039] bg-[#FFF9F6]'
+            : 'border-[#EBE5DC] bg-white hover:border-[#FF6039]/50'
+            }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181b]">
+              <HackerNewsLogo className="h-4 w-4 shrink-0" />
+              All Channels ({communityItems.length} Q&amp;A)
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-white bg-[#18181b] px-2 py-0.5 rounded-full tabular-nums">
+              {feedback.length}
+            </span>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-2xl font-bold text-[#18181b]">{positivePct}%</span>
+            <span className="text-xs font-medium text-emerald-700">Positive</span>
+          </div>
+        </button>
+      </div>
+
+      {/* Visible Dual Analytics Charts (Bar Chart + Sentiment Donut) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="col-span-12 lg:col-span-7 rounded-2xl border border-[#EBE5DC] bg-white p-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[#f4f4f5]">
+            <h2 className="type-card-title text-sm font-semibold text-[#18181b]">
+              Channel Volume &amp; Impact
+            </h2>
+          </div>
+          <div className="mt-3 h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={channelBarData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
+                <XAxis dataKey="channel" tick={{ fontSize: 11, fill: '#52525b' }} stroke="#EBE5DC" />
+                <YAxis tick={{ fontSize: 11, fill: '#52525b' }} stroke="#EBE5DC" />
+                <Tooltip content={<CustomChartTooltip />} />
+                <Bar dataKey="count" name="Signals" fill="#FF6039" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="impact" name="Avg Impact" fill="#18181B" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="col-span-12 lg:col-span-5 rounded-2xl border border-[#EBE5DC] bg-white p-4 flex flex-col justify-between">
+          <div className="flex items-center justify-between pb-2 border-b border-[#f4f4f5]">
+            <h2 className="type-card-title text-sm font-semibold text-[#18181b]">
+              Sentiment ({feedback.length})
+            </h2>
+          </div>
+          <div className="my-1 h-36 w-full flex items-center justify-center relative">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={sentimentDistribution}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={42}
+                  outerRadius={62}
+                  paddingAngle={4}
+                >
+                  {sentimentDistribution.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomChartTooltip />} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-lg font-bold text-[#18181b] tabular-nums">{positivePct}%</span>
+              <span className="text-[10px] font-medium text-emerald-700">Positive</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 text-[11px] pt-2 border-t border-[#f4f4f5]">
+            {sentimentDistribution.map((item) => (
+              <div key={item.name} className="flex items-center justify-between px-2 py-1 rounded bg-[#FAF7F2]">
+                <span className="flex items-center gap-1.5 truncate text-[#18181b]">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                  {item.name.split(' ')[0]}
+                </span>
+                <span className="font-bold text-[#18181b] tabular-nums">{item.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Compact Search & Native Dropdown Filter Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-[#EBE5DC] bg-white p-3.5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-[#EBE5DC] bg-white p-3">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#52525b]" aria-hidden="true" />
           <input
@@ -347,7 +581,7 @@ export const FeedbackHubView: React.FC = () => {
             aria-label="Search PostHog feedback"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search PostHog issues, handles, or areas..."
+            placeholder="Search reviews, issues, handles, or areas..."
             className="w-full rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] pl-9 pr-3 py-1.5 text-xs text-[#18181b] placeholder-[#71717a] focus:bg-white focus:border-[#FF6039] focus:outline-none"
           />
         </div>
@@ -373,9 +607,9 @@ export const FeedbackHubView: React.FC = () => {
             className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
           >
             <option value="All">Sentiment: All</option>
-            <option value="negative">Negative</option>
-            <option value="neutral">Neutral</option>
             <option value="positive">Positive</option>
+            <option value="neutral">Neutral</option>
+            <option value="negative">Negative</option>
           </select>
 
           <select
@@ -385,85 +619,14 @@ export const FeedbackHubView: React.FC = () => {
             className="rounded-lg border border-[#EBE5DC] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
           >
             <option value="All">Platform: All</option>
+            <option value="iOS">iOS</option>
+            <option value="Android">Android</option>
             <option value="Web">Web</option>
             <option value="Backend / Cloud">Backend / Cloud</option>
             <option value="Cross-Platform">Cross-Platform</option>
-            <option value="Android">Android</option>
-            <option value="iOS">iOS</option>
           </select>
-
-          <button
-            type="button"
-            onClick={() => setShowCharts((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#EBE5DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b] hover:border-[#FF6039] cursor-pointer"
-          >
-            <BarChart3 className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
-            <span>{showCharts ? 'Hide Charts' : 'Analytics'}</span>
-            <ChevronDown className={`h-3 w-3 transition-transform ${showCharts ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
         </div>
       </div>
-
-      {/* Collapsible Analytics Drawer (Reduced Cognitive Load by Default) */}
-      {showCharts && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="col-span-12 lg:col-span-7 rounded-2xl border border-[#EBE5DC] bg-white p-5">
-            <h2 className="type-card-title text-sm font-semibold text-[#18181b] mb-3">
-              Signals by Channel
-            </h2>
-            <div className="h-52 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={channelBarData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f4f4f5" />
-                  <XAxis dataKey="channel" tick={{ fontSize: 11, fill: '#71717a' }} stroke="#EBE5DC" />
-                  <YAxis tick={{ fontSize: 11, fill: '#71717a' }} stroke="#EBE5DC" />
-                  <Tooltip content={<CustomChartTooltip />} />
-                  <Bar dataKey="reviews" name="Count" fill="#FF6039" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="severity" name="Impact" fill="#18181B" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="col-span-12 lg:col-span-5 rounded-2xl border border-[#EBE5DC] bg-white p-5 flex flex-col justify-between">
-            <h2 className="type-card-title text-sm font-semibold text-[#18181b]">
-              Sentiment Split ({feedback.length})
-            </h2>
-            <div className="my-2 h-36 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={sentimentDistribution}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={40}
-                    outerRadius={60}
-                    paddingAngle={4}
-                  >
-                    {sentimentDistribution.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<CustomChartTooltip />} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="space-y-1 text-xs">
-              {sentimentDistribution.map((item) => (
-                <div key={item.name} className="flex items-center justify-between px-2 py-1 rounded bg-[#FAF7F2]">
-                  <span className="flex items-center gap-2 text-[#18181b]">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                    {item.name}
-                  </span>
-                  <span className="font-semibold text-[#18181b]">{item.value}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Showing count indicator */}
       <div className="flex items-center justify-between text-xs font-sans text-[#52525b]">
@@ -537,26 +700,24 @@ export const FeedbackHubView: React.FC = () => {
 
                     {fb.severity && (
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans font-semibold uppercase tracking-wider flex items-center gap-1 ${
-                          fb.severity === 'critical'
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
-                            : fb.severity === 'high'
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-sans font-semibold uppercase tracking-wider flex items-center gap-1 ${fb.severity === 'critical'
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
+                          : fb.severity === 'high'
                             ? 'bg-orange-50 text-[#C2410C] border border-orange-200/80'
                             : fb.severity === 'medium'
-                            ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-                        }`}
+                              ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                          }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            fb.severity === 'critical'
-                              ? 'bg-rose-500'
-                              : fb.severity === 'high'
+                          className={`w-1.5 h-1.5 rounded-full ${fb.severity === 'critical'
+                            ? 'bg-rose-500'
+                            : fb.severity === 'high'
                               ? 'bg-orange-500'
                               : fb.severity === 'medium'
-                              ? 'bg-amber-500'
-                              : 'bg-emerald-500'
-                          }`}
+                                ? 'bg-amber-500'
+                                : 'bg-emerald-500'
+                            }`}
                         />
                         {fb.severity === 'critical' ? 'P0 Blocker' : `${fb.severity} priority`}
                       </span>
@@ -645,9 +806,8 @@ export const FeedbackHubView: React.FC = () => {
             reqCode: `PRD-CLU-${Date.now().toString().slice(-3)}`,
             title: `Resolve ${cluster.topic} (${cluster.count} feedback records)`,
             problemStatement: `Derived from ${cluster.count} feedback record(s) between ${cluster.firstSeen} and ${cluster.lastSeen}. Example: "${cluster.records[0]?.text || ''}"`,
-            businessImpact: `Covers ${cluster.count} unique user reports.${
-              cluster.avgRating !== null ? ` Mean rating: ${cluster.avgRating}/5.` : ''
-            }`,
+            businessImpact: `Covers ${cluster.count} unique user reports.${cluster.avgRating !== null ? ` Mean rating: ${cluster.avgRating}/5.` : ''
+              }`,
             userStories: [
               `As a PostHog user, I want ${cluster.topic.toLowerCase()} friction fixed cleanly across flows.`,
             ],
@@ -714,8 +874,8 @@ export const FeedbackHubView: React.FC = () => {
                     selectedFeedbackForInspection.sentiment === 'positive'
                       ? 'green'
                       : selectedFeedbackForInspection.sentiment === 'neutral'
-                      ? 'neutral'
-                      : 'red'
+                        ? 'neutral'
+                        : 'red'
                   }
                   size="sm"
                   dot={true}
@@ -904,101 +1064,140 @@ export const FeedbackHubView: React.FC = () => {
       {/* Ingest Feedback Modal */}
       <Modal
         isOpen={isAddModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        title="Ingest Customer Feedback"
-        subtitle="Log a review from Google Play, Reddit, or Discord."
+        onClose={() => {
+          setFormError(null);
+          setAddModalOpen(false);
+        }}
+        title="Log Feedback Signal"
       >
-        <form onSubmit={handleAddFeedback} className="space-y-4 font-sans">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleAddFeedback} noValidate className="space-y-4 font-sans">
+          {formError && (
+            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+              {formError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="fb-source" className="block text-xs font-semibold text-[#52525b] uppercase mb-1">
                 Source
               </label>
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#EBE5DC] bg-white shadow-2xs">
-                  <BrandLogo source={newSource} className="h-5 w-5" />
-                </div>
-                <select
-                  value={newSource}
-                  onChange={(e) => setNewSource(e.target.value)}
-                  className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2.5 text-xs text-[#18181b] font-sans focus:border-[#FF6039] focus:outline-none"
-                >
-                  {sources.filter((s) => s !== 'All').map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
+              <select
+                id="fb-source"
+                value={newSource}
+                onChange={(e) => setNewSource(e.target.value as FeedbackItem['source'])}
+                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2 text-xs text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+              >
+                {sources.filter((s) => s !== 'All').map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="fb-platform" className="block text-xs font-semibold text-[#52525b] uppercase mb-1">
                 Platform
               </label>
               <select
+                id="fb-platform"
                 value={newPlatform}
                 onChange={(e) => setNewPlatform(e.target.value as PlatformType)}
-                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2.5 text-xs text-[#18181b] font-sans focus:border-[#FF6039] focus:outline-none mt-1"
+                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2 text-xs text-[#18181b] focus:border-[#FF6039] focus:outline-none"
               >
                 <option value="Android">Android</option>
                 <option value="iOS">iOS</option>
                 <option value="Web">Web</option>
+                <option value="Backend / Cloud">Backend / Cloud</option>
                 <option value="Cross-Platform">Cross-Platform</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="fb-sentiment" className="block text-xs font-semibold text-[#52525b] uppercase mb-1">
+                Sentiment
+              </label>
+              <select
+                id="fb-sentiment"
+                value={newSentiment}
+                onChange={(e) => setNewSentiment(e.target.value as SentimentType)}
+                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2 text-xs text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+              >
+                <option value="negative">Negative</option>
+                <option value="neutral">Neutral</option>
+                <option value="positive">Positive</option>
               </select>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
-                User Handle
+              <label htmlFor="fb-handle" className="block text-xs font-semibold text-[#52525b] uppercase mb-1">
+                User Handle *
               </label>
               <input
+                id="fb-handle"
                 type="text"
                 value={newUserHandle}
                 onChange={(e) => setNewUserHandle(e.target.value)}
-                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2.5 text-xs text-[#18181b] font-sans focus:border-[#FF6039] focus:outline-none"
+                placeholder="@reviewer_handle"
+                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2 text-xs text-[#18181b] focus:border-[#FF6039] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="fb-rating" className="block text-xs font-semibold text-[#52525b] uppercase mb-1">
                 Rating (1-5)
               </label>
-              <input
-                type="number"
-                min="1"
-                max="5"
+              <select
+                id="fb-rating"
                 value={newRating}
                 onChange={(e) => setNewRating(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2.5 text-xs text-[#18181b] font-sans focus:border-[#FF6039] focus:outline-none"
-              />
+                className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2 text-xs text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+              >
+                {[5, 4, 3, 2, 1].map((r) => (
+                  <option key={r} value={r}>{r} / 5</option>
+                ))}
+              </select>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-1">
-              Feedback Comment
+            <label htmlFor="fb-source-url" className="block text-xs font-semibold text-[#52525b] uppercase mb-1">
+              Source URL (optional, https://)
             </label>
-            <textarea
-              rows={3}
-              required
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Paste raw feedback or review text..."
-              className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2.5 text-xs sm:text-sm text-[#18181b] font-sans focus:border-[#FF6039] focus:outline-none"
+            <input
+              id="fb-source-url"
+              type="url"
+              value={newSourceUrl}
+              onChange={(e) => setNewSourceUrl(e.target.value)}
+              placeholder="https://play.google.com/store/..."
+              className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2 text-xs font-mono text-[#18181b] focus:border-[#FF6039] focus:outline-none"
             />
           </div>
 
-          <div className="pt-4 border-t border-[#EBE5DC] flex justify-end gap-3 font-sans">
+          <div>
+            <label htmlFor="fb-comment" className="block text-xs font-semibold text-[#52525b] uppercase mb-1">
+              Feedback Comment *
+            </label>
+            <textarea
+              id="fb-comment"
+              rows={3}
+              value={newComment}
+              onChange={(e) => setNewComment(e.target.value)}
+              placeholder="Paste review or feedback text (min 10 chars)..."
+              className="w-full rounded-lg border border-[#EBE5DC] bg-white p-2 text-xs sm:text-sm text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+            />
+          </div>
+
+          <div className="pt-3 border-t border-[#EBE5DC] flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setAddModalOpen(false)}
-              className="btn-secondary-dark"
+              onClick={() => {
+                setFormError(null);
+                setAddModalOpen(false);
+              }}
+              className="btn-secondary-dark text-xs"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="btn-primary-orange"
-            >
+            <button type="submit" className="btn-primary-orange text-xs">
               Save Feedback
             </button>
           </div>

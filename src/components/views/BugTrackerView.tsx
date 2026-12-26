@@ -16,13 +16,14 @@ export const BugTrackerView: React.FC = () => {
   const { bugs, addBugItem, setActiveSection } = useProject();
   const [filterSeverity, setFilterSeverity] = useState<string>('All');
   const [isLogBugModalOpen, setLogBugModalOpen] = useState(false);
+  const [bugFormError, setBugFormError] = useState<string | null>(null);
 
   // New bug form
   const [bugTitle, setBugTitle] = useState('');
   const [bugSeverity, setBugSeverity] = useState<BugItem['severity']>('Critical P0');
-  const [bugFeature, setBugFeature] = useState('Checkout V2');
+  const [bugFeature, setBugFeature] = useState('DevAtlas Core');
   const [isMismatch, setIsMismatch] = useState(false);
-  const [bugAssignee, setBugAssignee] = useState('Alex Chen');
+  const [bugAssignee, setBugAssignee] = useState('tnex0734-ops');
 
   const severities = ['All', 'Critical P0', 'High P1', 'Medium P2', 'Low P3'];
 
@@ -32,63 +33,68 @@ export const BugTrackerView: React.FC = () => {
 
   const handleCreateBug = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bugTitle.trim()) return;
+    setBugFormError(null);
+    if (bugTitle.trim().length < 5) {
+      setBugFormError('Enter a descriptive bug title (at least 5 characters).');
+      return;
+    }
+    if (!bugFeature.trim()) {
+      setBugFormError('Specify the related feature or module.');
+      return;
+    }
 
     addBugItem({
-      title: bugTitle,
+      title: bugTitle.trim(),
       severity: bugSeverity,
       status: 'Open',
-      originVersion: 'v4.2.1-rc2',
-      relatedFeature: bugFeature,
+      originVersion: 'v2.0.0',
+      relatedFeature: bugFeature.trim(),
       isFigmaMismatch: isMismatch,
-      reporter: 'Vikram Sethi (QA Lead)',
-      assignee: bugAssignee,
+      reporter: 'QA Team',
+      assignee: bugAssignee.trim() || 'Unassigned',
     });
 
     setLogBugModalOpen(false);
     setBugTitle('');
+    setBugFormError(null);
   };
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-[#ee0000]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Bug Tracker & Visual Regressions
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Triage defects by severity, origin version, related feature, and Figma visual mismatch flags.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="h-5 w-5 text-[#ee0000]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Bug Tracker ({filteredBugs.length})
+          </h1>
         </div>
 
-        <button
-          onClick={() => setLogBugModalOpen(true)}
-          className="flex items-center gap-2 rounded-[6px] bg-[#171717] px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#333333] transition-all shadow-[0px_1px_2px_rgba(0,0,0,0.08)] self-start sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Log Bug Ticket</span>
-        </button>
-      </div>
-
-      {/* Severity Filter */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-        {severities.map((s) => (
-          <button
-            key={s}
-            onClick={() => setFilterSeverity(s)}
-            className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${
-              filterSeverity === s
-                ? 'bg-[#171717] text-white font-medium shadow-sm'
-                : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
-            }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter bugs by severity"
+            value={filterSeverity}
+            onChange={(e) => setFilterSeverity(e.target.value)}
+            className="rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
           >
-            {s}
+            {severities.map((s) => (
+              <option key={s} value={s}>
+                Severity: {s}
+              </option>
+            ))}
+          </select>
+
+          <button
+            onClick={() => {
+              setBugFormError(null);
+              setLogBugModalOpen(true);
+            }}
+            className="flex items-center gap-1.5 rounded-[6px] bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#333333] transition-all"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Log Bug</span>
           </button>
-        ))}
+        </div>
       </div>
 
       {/* Bugs Grid */}
@@ -153,16 +159,25 @@ export const BugTrackerView: React.FC = () => {
         title="Log Bug or Visual Regression"
         subtitle="Specify defect details, severity level, and related product feature."
       >
-        <form onSubmit={handleCreateBug} className="space-y-4">
+        <form onSubmit={handleCreateBug} noValidate className="space-y-4">
+          {bugFormError && (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {bugFormError}
+            </div>
+          )}
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="bug-title-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Bug Title / Failure Summary
             </label>
             <input
+              id="bug-title-input"
               type="text"
               required
               value={bugTitle}
-              onChange={(e) => setBugTitle(e.target.value)}
+              onChange={(e) => {
+                setBugTitle(e.target.value);
+                if (bugFormError) setBugFormError('');
+              }}
               placeholder="e.g. Unhandled NullPointerException on Google Pay challenge abort"
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none"
             />
@@ -170,10 +185,11 @@ export const BugTrackerView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="bug-severity-select" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Severity Level
               </label>
               <select
+                id="bug-severity-select"
                 value={bugSeverity}
                 onChange={(e) => setBugSeverity(e.target.value as any)}
                 className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs text-[#171717] font-mono focus:border-[#171717] focus:bg-white focus:outline-none"
@@ -185,13 +201,17 @@ export const BugTrackerView: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="bug-feature-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Related Feature Area
               </label>
               <input
+                id="bug-feature-input"
                 type="text"
                 value={bugFeature}
-                onChange={(e) => setBugFeature(e.target.value)}
+                onChange={(e) => {
+                  setBugFeature(e.target.value);
+                  if (bugFormError) setBugFormError('');
+                }}
                 className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs text-[#171717] font-mono focus:border-[#171717] focus:bg-white focus:outline-none"
               />
             </div>
@@ -211,13 +231,17 @@ export const BugTrackerView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="bug-assignee-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Assignee Engineer
             </label>
             <input
+              id="bug-assignee-input"
               type="text"
               value={bugAssignee}
-              onChange={(e) => setBugAssignee(e.target.value)}
+              onChange={(e) => {
+                setBugAssignee(e.target.value);
+                if (bugFormError) setBugFormError('');
+              }}
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs text-[#171717] font-mono focus:border-[#171717] focus:bg-white focus:outline-none"
             />
           </div>

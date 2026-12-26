@@ -21,6 +21,9 @@ export const RequirementsView: React.FC = () => {
   const { prds, addPRD, setActiveSection } = useProject();
   const [selectedPRD, setSelectedPRD] = useState<ProductRequirement>(prds[0] || null);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  const [prdPriorityFilter, setPrdPriorityFilter] = useState<'ALL' | 'P0' | 'P1' | 'P2'>('ALL');
+  const [prdStageFilter, setPrdStageFilter] = useState<string>('ALL');
+  const [prdFormError, setPrdFormError] = useState('');
 
   // New PRD form state
   const [newTitle, setNewTitle] = useState('');
@@ -31,18 +34,40 @@ export const RequirementsView: React.FC = () => {
   const [newPriority, setNewPriority] = useState<'P0' | 'P1' | 'P2'>('P1');
   const [newTargetRelease, setNewTargetRelease] = useState('v1.0.0');
 
+  const prdStages = Array.from(new Set(prds.map((p) => p.stage)));
+  const filteredPrds = prds.filter(
+    (p) =>
+      (prdPriorityFilter === 'ALL' || p.priority === prdPriorityFilter) &&
+      (prdStageFilter === 'ALL' || p.stage === prdStageFilter)
+  );
+  const activePrd =
+    filteredPrds.find((p) => p.id === selectedPRD?.id) || filteredPrds[0] || selectedPRD || prds[0] || null;
+
   const handleCreatePRD = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
+    if (newTitle.trim().length < 4) {
+      setPrdFormError('Enter a PRD title (at least 4 characters).');
+      return;
+    }
+    if (newProblem.trim().length < 10) {
+      setPrdFormError('Describe the problem statement (at least 10 characters).');
+      return;
+    }
+    const criteriaLines = newCriteria.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (criteriaLines.length === 0) {
+      setPrdFormError('Provide at least one testable acceptance criterion.');
+      return;
+    }
+    setPrdFormError('');
 
     const reqCode = `PRD-${101 + prds.length}`;
     addPRD({
       reqCode,
-      title: newTitle,
-      problemStatement: newProblem,
-      businessImpact: newImpact,
-      userStories: newUserStory ? [newUserStory] : ['As a user, I want the feature to work seamlessly.'],
-      acceptanceCriteria: newCriteria ? newCriteria.split('\n').filter(Boolean) : ['Zero regressions on release.'],
+      title: newTitle.trim(),
+      problemStatement: newProblem.trim(),
+      businessImpact: newImpact.trim() || 'Reduces friction across primary user workflow.',
+      userStories: newUserStory.trim() ? [newUserStory.trim()] : ['As a user, I want the feature to work seamlessly.'],
+      acceptanceCriteria: criteriaLines,
       priority: newPriority,
       targetRelease: newTargetRelease,
       stage: 'In Development',
@@ -70,13 +95,13 @@ export const RequirementsView: React.FC = () => {
               Requirements & PRD Hub
             </h1>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-[#52525b]">
-            Structured PRDs with testable acceptance criteria, business impact scoring, and linked sprint tasks.
-          </p>
         </div>
 
         <button
-          onClick={() => setCreateModalOpen(true)}
+          onClick={() => {
+            setPrdFormError('');
+            setCreateModalOpen(true);
+          }}
           className="flex items-center gap-2 rounded-[6px] bg-[#171717] px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#333333] transition-all shadow-[0px_1px_2px_rgba(0,0,0,0.08)] self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />
@@ -91,16 +116,47 @@ export const RequirementsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: PRD Selector List */}
         <div className="lg:col-span-5 space-y-3">
-          <span className="text-xs font-mono text-[#52525b] uppercase tracking-wider block mb-2">
-            Active PRD Specifications ({prds.length})
-          </span>
-          {prds.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-mono text-[#52525b] uppercase tracking-wider">
+              PRDs ({filteredPrds.length}/{prds.length})
+            </span>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Filter PRDs by priority"
+                value={prdPriorityFilter}
+                onChange={(e) => setPrdPriorityFilter(e.target.value as 'ALL' | 'P0' | 'P1' | 'P2')}
+                className="rounded-[6px] border border-[#ebebeb] bg-white px-2.5 py-1 text-xs font-medium text-[#171717] focus:border-[#171717] focus:outline-none cursor-pointer"
+              >
+                <option value="ALL">All Priorities</option>
+                <option value="P0">P0</option>
+                <option value="P1">P1</option>
+                <option value="P2">P2</option>
+              </select>
+              <select
+                aria-label="Filter PRDs by stage"
+                value={prdStageFilter}
+                onChange={(e) => setPrdStageFilter(e.target.value)}
+                className="rounded-[6px] border border-[#ebebeb] bg-white px-2.5 py-1 text-xs font-medium text-[#171717] focus:border-[#171717] focus:outline-none cursor-pointer"
+              >
+                <option value="ALL">All Stages</option>
+                {prdStages.map((stage) => (
+                  <option key={stage} value={stage}>
+                    {stage}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {filteredPrds.length === 0 ? (
             <div className="rounded-[12px] border border-dashed border-[#ebebeb] bg-white p-8 text-center">
               <FileText className="h-8 w-8 text-[#a1a1a1] mx-auto mb-2" />
-              <p className="text-xs font-semibold text-[#171717]">No PRDs In This Workspace</p>
-              <p className="text-[11px] text-[#52525b] mt-1">Import a GitHub repo or click "+ New PRD" to author specifications.</p>
+              <p className="text-xs font-semibold text-[#171717]">No matching PRDs</p>
               <button
-                onClick={() => setCreateModalOpen(true)}
+                onClick={() => {
+                  setPrdPriorityFilter('ALL');
+                  setPrdStageFilter('ALL');
+                  setCreateModalOpen(true);
+                }}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-[6px] bg-[#171717] px-3 py-1.5 text-xs text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -108,8 +164,8 @@ export const RequirementsView: React.FC = () => {
               </button>
             </div>
           ) : (
-            prds.map((prd) => {
-              const isSelected = selectedPRD?.id === prd.id;
+            filteredPrds.map((prd) => {
+              const isSelected = activePrd?.id === prd.id;
               return (
                 <div
                   key={prd.id}
@@ -133,10 +189,6 @@ export const RequirementsView: React.FC = () => {
                   <h4 className="mt-2 text-sm font-semibold text-[#171717]">
                     {prd.title}
                   </h4>
-
-                  <p className="mt-1.5 text-xs text-[#4d4d4d] line-clamp-2 leading-relaxed">
-                    {prd.problemStatement}
-                  </p>
 
                   <div className="mt-3 pt-2 border-t border-[#f2f2f2] flex items-center justify-between text-[11px] font-mono text-[#52525b]">
                     <div className="flex items-center gap-2">
@@ -288,20 +340,32 @@ export const RequirementsView: React.FC = () => {
       {/* Author New PRD Modal */}
       <Modal
         isOpen={isCreateModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        onClose={() => {
+          setPrdFormError('');
+          setCreateModalOpen(false);
+        }}
         title="Author New Product Requirement (PRD)"
         subtitle="Formal PRDs connect to user issues, dev sprints, and QA gating."
       >
-        <form onSubmit={handleCreatePRD} className="space-y-4">
+        <form onSubmit={handleCreatePRD} noValidate className="space-y-4">
+          {prdFormError && (
+            <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {prdFormError}
+            </div>
+          )}
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="prd-title-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               PRD Title
             </label>
             <input
+              id="prd-title-input"
               type="text"
               required
               value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
+              onChange={(e) => {
+                setNewTitle(e.target.value);
+                if (prdFormError) setPrdFormError('');
+              }}
               placeholder="e.g. Biometric Fast Checkout Handshake"
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none"
             />
@@ -309,10 +373,11 @@ export const RequirementsView: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="prd-priority-select" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Priority
               </label>
               <select
+                id="prd-priority-select"
                 value={newPriority}
                 onChange={(e) => setNewPriority(e.target.value as any)}
                 className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs text-[#171717] font-mono focus:border-[#171717] focus:bg-white focus:outline-none"
@@ -323,10 +388,11 @@ export const RequirementsView: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+              <label htmlFor="prd-release-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
                 Target Release
               </label>
               <input
+                id="prd-release-input"
                 type="text"
                 value={newTargetRelease}
                 onChange={(e) => setNewTargetRelease(e.target.value)}
@@ -336,26 +402,30 @@ export const RequirementsView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="prd-problem-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Problem Statement
             </label>
             <textarea
+              id="prd-problem-input"
               rows={2}
               required
               value={newProblem}
-              onChange={(e) => setNewProblem(e.target.value)}
+              onChange={(e) => {
+                setNewProblem(e.target.value);
+                if (prdFormError) setPrdFormError('');
+              }}
               placeholder="Detail the exact user friction or crash telemetry..."
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="prd-impact-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Business & Revenue Impact
             </label>
             <textarea
+              id="prd-impact-input"
               rows={2}
-              required
               value={newImpact}
               onChange={(e) => setNewImpact(e.target.value)}
               placeholder="e.g. Recovers ₹15,00,000/mo in abandoned checkout conversions..."
@@ -364,14 +434,18 @@ export const RequirementsView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="prd-criteria-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Testable Acceptance Criteria (One per line)
             </label>
             <textarea
+              id="prd-criteria-input"
               rows={3}
               required
               value={newCriteria}
-              onChange={(e) => setNewCriteria(e.target.value)}
+              onChange={(e) => {
+                setNewCriteria(e.target.value);
+                if (prdFormError) setPrdFormError('');
+              }}
               placeholder="1. Graceful fallback on user biometric abort.&#10;2. Idempotent payment intent deduplication.&#10;3. Zero UI unresponsiveness."
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none font-mono"
             />
@@ -380,7 +454,10 @@ export const RequirementsView: React.FC = () => {
           <div className="pt-4 border-t border-[#ebebeb] flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => setCreateModalOpen(false)}
+              onClick={() => {
+                setPrdFormError('');
+                setCreateModalOpen(false);
+              }}
               className="rounded-[6px] border border-[#ebebeb] bg-white px-4 py-2 text-xs text-[#4d4d4d] hover:bg-[#fafafa]"
             >
               Cancel

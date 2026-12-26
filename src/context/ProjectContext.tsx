@@ -850,7 +850,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setLiveMarketPayload(payload);
         if (payload.liveFetched && payload.feedbackItems.length > 0) {
           setFeedback((prev) => {
-            const customItems = prev.filter((item) => !item.id.startsWith('ph-issue-'));
+            const customItems = prev.filter((item) => !item.id.startsWith('ph-'));
             const liveIds = new Set(payload.feedbackItems.map((i) => i.id));
             return [
               ...payload.feedbackItems,

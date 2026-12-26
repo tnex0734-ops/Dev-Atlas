@@ -25,35 +25,26 @@ export const RoadmapView: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Milestone className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Strategic Product Roadmap
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Multi-quarter release epics, deliverables, priority tiers, and cross-functional commitments.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <Milestone className="h-5 w-5 text-[#171717]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Product Roadmap
+          </h1>
         </div>
 
-        {/* Quarter Filter Pills */}
-        <div className="flex items-center rounded-full bg-[#f5f5f5] p-1 border border-[#ebebeb]">
+        <select
+          aria-label="Filter roadmap by quarter"
+          value={selectedQuarter}
+          onChange={(e) => setSelectedQuarter(e.target.value as any)}
+          className="rounded-lg border border-[#E4DDD2] bg-white px-3 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+        >
           {quarters.map((q) => (
-            <button
-              key={q}
-              onClick={() => setSelectedQuarter(q)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
-                selectedQuarter === q
-                  ? 'bg-[#171717] text-white font-medium shadow-sm'
-                  : 'text-[#52525b] hover:text-[#171717]'
-              }`}
-            >
-              {q}
-            </button>
+            <option key={q} value={q}>
+              Quarter: {q}
+            </option>
           ))}
-        </div>
+        </select>
       </div>
 
       {/* Epics Timeline Cards */}

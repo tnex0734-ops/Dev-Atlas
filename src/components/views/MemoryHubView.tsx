@@ -73,25 +73,16 @@ export const MemoryHubView: React.FC<MemoryHubViewProps> = ({ initialTab = 'meet
   return (
     <div className="space-y-5 animate-fade-in">
       <header className="border-b border-[#E4DDD2] pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <BrainCircuit className="h-5 w-5 text-[#C2410C]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Team &amp; Project Memory
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#3f3f46]">
-            One shared memory stream connecting meetings, decisions, rationale lineage, scratchpad notes, and architecture context.
-          </p>
+        <div className="flex items-center gap-2.5">
+          <BrainCircuit className="h-5 w-5 text-[#C2410C]" />
+          <h1 className="type-page-title text-[#18181b]">
+            Team &amp; Project Memory
+          </h1>
         </div>
 
-        {/* Role lens banner: emphasizes role relevance while keeping identical canonical records */}
-        <div className="rounded-xl border border-[#E4DDD2] bg-white px-3.5 py-2 text-xs max-w-md">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#C2410C]">
-            {lens.label}
-          </div>
-          <div className="text-[#3f3f46] mt-0.5 leading-snug">{lens.focus}</div>
-        </div>
+        <span className="inline-flex items-center rounded-full border border-[#E4DDD2] bg-white px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#C2410C] self-start lg:self-auto">
+          {lens.label}
+        </span>
       </header>
 
       {/* Unified Memory Tabs */}

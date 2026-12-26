@@ -101,9 +101,6 @@ export const SourcesView: React.FC = () => {
               Sources &amp; Ingestion
             </h1>
           </div>
-          <p className="mt-1 text-sm text-[#3f3f46]">
-            Unified inventory of repositories, meeting transcript inputs, project files, and integration readiness.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

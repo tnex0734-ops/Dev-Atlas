@@ -27,49 +27,39 @@ export const QAStatusView: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Acceptance Test Matrix
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Automated E2E and exploratory test cases mapped 1-to-1 against PRD acceptance criteria numbers.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-[#171717]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Acceptance Test Matrix
+          </h1>
+          <span className="font-mono text-xs font-bold text-[#047857] bg-[#ecfdf5] px-2 py-0.5 rounded border border-[#a7f3d0] tabular-nums">
+            {metrics.qaPassRate}% Pass
+          </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-[6px] bg-[#fafafa] px-3.5 py-1.5 border border-[#ebebeb] font-mono text-xs">
-            <span className="text-[#52525b]">Pass Rate:</span>
-            <span className="font-bold text-[#047857]">{metrics.qaPassRate}%</span>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter test cases by type"
+            value={filterType}
+            onChange={(e) => setFilterType(e.target.value)}
+            className="rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+          >
+            {types.map((t) => (
+              <option key={t} value={t}>
+                Type: {t}
+              </option>
+            ))}
+          </select>
+
           <button
             onClick={() => setActiveSection('release-readiness')}
-            className="flex items-center gap-2 rounded-[6px] bg-[#171717] px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#333333] transition-all shadow-[0px_1px_2px_rgba(0,0,0,0.08)]"
+            className="flex items-center gap-1.5 rounded-[6px] bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#333333] transition-all"
           >
-            <span>Release Readiness Gate</span>
-            <ArrowRight className="h-4 w-4" />
+            <span>Release Gate</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-        {types.map((t) => (
-          <button
-            key={t}
-            onClick={() => setFilterType(t)}
-            className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${
-              filterType === t
-                ? 'bg-[#171717] text-white font-medium shadow-sm'
-                : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
       </div>
 
       {/* Test Cases Table / Cards */}

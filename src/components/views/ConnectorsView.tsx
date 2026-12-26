@@ -54,10 +54,12 @@ export const ConnectorsView: React.FC = () => {
   const [transcriptTitle, setTranscriptTitle] = useState('');
   const [transcriptText, setTranscriptText] = useState('');
   const [parsedPreview, setParsedPreview] = useState<ReturnType<typeof connectorService.parseMeetingTranscript> | null>(null);
+  const [transcriptFormError, setTranscriptFormError] = useState('');
 
   // Connection Config Modal State
   const [configuringConnector, setConfiguringConnector] = useState<DataConnector | null>(null);
   const [configAccount, setConfigAccount] = useState('');
+  const [configFormError, setConfigFormError] = useState('');
 
   // Re-sync connector state when workspace changes
   React.useEffect(() => {
@@ -90,14 +92,20 @@ export const ConnectorsView: React.FC = () => {
   };
 
   const handleOpenConfigure = (c: DataConnector) => {
+    setConfigFormError('');
     setConfiguringConnector(c);
     setConfigAccount(c.connectedAccount || '');
   };
 
   const handleSaveConfiguration = () => {
     if (!configuringConnector) return;
+    if (!configAccount.trim()) {
+      setConfigFormError('Enter a connected repository, workspace URL, or account target.');
+      return;
+    }
+    setConfigFormError('');
     const updated = connectorService.toggleConnector(activeWorkspace.id, configuringConnector.id, true, {
-      account: configAccount.trim() || undefined,
+      account: configAccount.trim(),
     });
     setConnectors(updated);
     setConfiguringConnector(null);
@@ -123,13 +131,22 @@ export const ConnectorsView: React.FC = () => {
     setTranscriptPlatform(platform);
     setTranscriptTitle(sample.title);
     setTranscriptText(sample.content);
+    setTranscriptFormError('');
     const parsed = connectorService.parseMeetingTranscript(sample.content, platform, sample.title);
     setParsedPreview(parsed);
   };
 
   const handleAnalyzeTranscript = () => {
-    if (!transcriptText.trim()) return;
-    const parsed = connectorService.parseMeetingTranscript(transcriptText, transcriptPlatform, transcriptTitle);
+    if (!transcriptTitle.trim()) {
+      setTranscriptFormError('Enter a meeting title before synthesizing.');
+      return;
+    }
+    if (transcriptText.trim().length < 20) {
+      setTranscriptFormError('Paste at least 20 characters of meeting transcript notes.');
+      return;
+    }
+    setTranscriptFormError('');
+    const parsed = connectorService.parseMeetingTranscript(transcriptText, transcriptPlatform, transcriptTitle.trim());
     setParsedPreview(parsed);
   };
 
@@ -276,14 +293,9 @@ export const ConnectorsView: React.FC = () => {
             color="orange"
             size="md"
           />
-          <div>
-            <h1 className="type-page-title text-[#18181b]">
-              Data Connectors & Meeting Ingestion Hub
-            </h1>
-            <p className="mt-0.5 text-xs sm:text-sm text-[#52525b]">
-              Automate data synchronization across GitHub repositories, meeting platforms (Google Meet, Zoom, Teams), and design systems.
-            </p>
-          </div>
+          <h1 className="type-page-title text-[#18181b]">
+            Data Connectors &amp; Ingestion
+          </h1>
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
@@ -372,11 +384,8 @@ export const ConnectorsView: React.FC = () => {
             <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <h4 className="text-sm font-bold text-[#92400E]">
-                {connectors.length - connectedCount} Data Connector(s) Not Connected
+                {connectors.length - connectedCount} Data Connector(s) Disconnected
               </h4>
-              <p className="mt-0.5 text-xs text-[#B45309] leading-relaxed">
-                Some platforms are disconnected. Ingestion is paused until connected. Connect Google Meet, Zoom, or Teams to automatically extract ADRs and prioritize team commitments.
-              </p>
             </div>
           </div>
           <button
@@ -397,48 +406,22 @@ export const ConnectorsView: React.FC = () => {
         </div>
       )}
 
-      {/* ── Filter Tabs ── */}
-      <div className="flex items-center gap-2 border-b border-[#EBE5DC] pb-3 overflow-x-auto">
-        <button
-          onClick={() => setSelectedCategory('all')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            selectedCategory === 'all'
-              ? 'bg-[#18181b] text-white shadow-sm'
-              : 'text-[#52525b] hover:text-[#18181b] hover:bg-[#FAF7F2]'
-          }`}
+      {/* ── Filter Bar ── */}
+      <div className="flex items-center justify-between gap-3 border-b border-[#EBE5DC] pb-3">
+        <span className="text-xs font-mono text-[#52525b] uppercase tracking-wider">
+          Showing {filteredConnectors.length} of {connectors.length} Sources
+        </span>
+        <select
+          aria-label="Filter connectors by category"
+          value={selectedCategory}
+          onChange={(e) => setSelectedCategory(e.target.value as 'all' | 'meetings' | 'code' | 'other')}
+          className="rounded-lg border border-[#EBE5DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181b] focus:border-[#FF6039] focus:outline-none cursor-pointer"
         >
-          All Connectors ({connectors.length})
-        </button>
-        <button
-          onClick={() => setSelectedCategory('meetings')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            selectedCategory === 'meetings'
-              ? 'bg-[#18181b] text-white shadow-sm'
-              : 'text-[#52525b] hover:text-[#18181b] hover:bg-[#FAF7F2]'
-          }`}
-        >
-          Meeting Transcripts (3)
-        </button>
-        <button
-          onClick={() => setSelectedCategory('code')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            selectedCategory === 'code'
-              ? 'bg-[#18181b] text-white shadow-sm'
-              : 'text-[#52525b] hover:text-[#18181b] hover:bg-[#FAF7F2]'
-          }`}
-        >
-          Code & GitHub (1)
-        </button>
-        <button
-          onClick={() => setSelectedCategory('other')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            selectedCategory === 'other'
-              ? 'bg-[#18181b] text-white shadow-sm'
-              : 'text-[#52525b] hover:text-[#18181b] hover:bg-[#FAF7F2]'
-          }`}
-        >
-          Design & Customer Signals (2)
-        </button>
+          <option value="all">All Connectors ({connectors.length})</option>
+          <option value="meetings">Meeting Transcripts</option>
+          <option value="code">Code &amp; GitHub</option>
+          <option value="other">Design &amp; Signals</option>
+        </select>
       </div>
 
       {/* ── Connectors Grid ── */}
@@ -477,14 +460,9 @@ export const ConnectorsView: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Name & Description */}
+                {/* Name */}
                 <div className="mt-4">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-[#18181b]">{connector.name}</h3>
-                  </div>
-                  <p className="mt-1 text-xs text-[#52525b] leading-relaxed line-clamp-3">
-                    {connector.description}
-                  </p>
+                  <h3 className="text-base font-bold text-[#18181b]">{connector.name}</h3>
                 </div>
 
                 {/* Live Connected Meta */}
@@ -542,10 +520,10 @@ export const ConnectorsView: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="mt-4 rounded-xl bg-white/70 p-3 border border-dashed border-[#D4CEBF] text-center">
-                    <p className="text-xs text-[#52525b]">
-                      No active stream connected. Connect this source to pull real-time data into your project memory.
-                    </p>
+                  <div className="mt-4 rounded-xl bg-white/70 px-3 py-2 border border-dashed border-[#D4CEBF] text-center">
+                    <span className="text-xs font-medium text-[#52525b]">
+                      Disconnected — connect to sync
+                    </span>
                   </div>
                 )}
               </div>
@@ -643,15 +621,25 @@ export const ConnectorsView: React.FC = () => {
             </div>
           </div>
 
+          {transcriptFormError && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {transcriptFormError}
+            </div>
+          )}
+
           {/* Meeting Title Input */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#52525b] mb-1">
+            <label htmlFor="connector-transcript-title" className="block text-xs font-bold uppercase tracking-wider text-[#52525b] mb-1">
               Meeting Title
             </label>
             <input
+              id="connector-transcript-title"
               type="text"
               value={transcriptTitle}
-              onChange={(e) => setTranscriptTitle(e.target.value)}
+              onChange={(e) => {
+                setTranscriptTitle(e.target.value);
+                if (transcriptFormError) setTranscriptFormError('');
+              }}
               placeholder="e.g. Sprint 14 Core Architecture & Edge Ingestion Review"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE5DC] bg-white text-sm text-[#18181b] focus:border-[#FF6039] focus:outline-none"
             />
@@ -660,7 +648,7 @@ export const ConnectorsView: React.FC = () => {
           {/* Raw Transcript Area */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#52525b]">
+              <label htmlFor="connector-transcript-body" className="block text-xs font-bold uppercase tracking-wider text-[#52525b]">
                 Raw Transcript / Notes
               </label>
               <span className="text-[11px] text-[#52525b]">
@@ -668,11 +656,13 @@ export const ConnectorsView: React.FC = () => {
               </span>
             </div>
             <textarea
+              id="connector-transcript-body"
               rows={7}
               value={transcriptText}
               onChange={(e) => {
                 setTranscriptText(e.target.value);
                 setParsedPreview(null);
+                if (transcriptFormError) setTranscriptFormError('');
               }}
               placeholder="Paste raw transcript from Google Meet, Zoom, or Teams..."
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE5DC] bg-white text-xs font-mono text-[#18181b] focus:border-[#FF6039] focus:outline-none leading-relaxed"
@@ -683,8 +673,7 @@ export const ConnectorsView: React.FC = () => {
             <button
               type="button"
               onClick={handleAnalyzeTranscript}
-              disabled={!transcriptText.trim()}
-              className="px-4 py-2 text-xs font-bold text-white bg-[#18181b] hover:bg-[#27272a] rounded-xl transition-all disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-bold text-white bg-[#18181b] hover:bg-[#27272a] rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#FF6039]" />
               <span>Synthesize & Extract Decisions</span>
@@ -826,19 +815,31 @@ export const ConnectorsView: React.FC = () => {
       {/* ── Configure Connector Modal ── */}
       <Modal
         isOpen={Boolean(configuringConnector)}
-        onClose={() => setConfiguringConnector(null)}
+        onClose={() => {
+          setConfigFormError('');
+          setConfiguringConnector(null);
+        }}
         title={`Configure ${configuringConnector?.name}`}
         subtitle="Manage repository URL, webhook secret, or organizational workspace account."
       >
         <div className="space-y-4">
+          {configFormError && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {configFormError}
+            </div>
+          )}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#52525b] mb-1">
+            <label htmlFor="connector-config-account" className="block text-xs font-bold uppercase tracking-wider text-[#52525b] mb-1">
               Connected Target / Account Name
             </label>
             <input
+              id="connector-config-account"
               type="text"
               value={configAccount}
-              onChange={(e) => setConfigAccount(e.target.value)}
+              onChange={(e) => {
+                setConfigAccount(e.target.value);
+                if (configFormError) setConfigFormError('');
+              }}
               placeholder="e.g. devatlas/signalslab or team-calendar@org.com"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBE5DC] bg-white text-sm text-[#18181b] focus:border-[#FF6039] focus:outline-none"
             />

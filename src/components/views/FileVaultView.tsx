@@ -86,16 +86,11 @@ export const FileVaultView: React.FC = () => {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <FolderOpen className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Project Asset Vault
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Persistent Cloud Storage repository for OpenAPI contracts, architecture diagrams, PRD documentation PDFs, and brand design packages.
-          </p>
+        <div className="flex items-center gap-2">
+          <FolderOpen className="h-5 w-5 text-[#171717]" />
+          <h1 className="type-page-title text-[#18181b]">
+            Project Asset Vault
+          </h1>
         </div>
 
         <button

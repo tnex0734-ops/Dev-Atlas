@@ -178,16 +178,11 @@ export const EngineeringIntelligenceView: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       <header className="border-b border-[#E4DDD2] pb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <ShieldAlert className="h-5 w-5 text-[#C2410C]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Engineering Intelligence
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#3f3f46]">
-            Unified incident lifecycle linking QA failures, security findings, defects, and runtime issues from signal through verified root cause and prevention.
-          </p>
+        <div className="flex items-center gap-2.5">
+          <ShieldAlert className="h-5 w-5 text-[#C2410C]" />
+          <h1 className="type-page-title text-[#18181b]">
+            Engineering Intelligence
+          </h1>
         </div>
 
         {/* Direct access to preserved specialist subviews */}
@@ -207,7 +202,7 @@ export const EngineeringIntelligenceView: React.FC = () => {
         </div>
       </header>
 
-      {/* Actionable Signals Strip (Purely real derived counts — zero fake MTTR) */}
+      {/* Actionable Signals Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
@@ -217,8 +212,7 @@ export const EngineeringIntelligenceView: React.FC = () => {
           }`}
         >
           <div className="text-[11px] font-mono font-bold uppercase text-[#52525b]">Unresolved Issues</div>
-          <div className="mt-1 text-2xl font-bold text-[#18181b]">{stats.openCount}</div>
-          <div className="text-xs text-[#52525b] mt-0.5">Click to filter open items</div>
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[#18181b]">{stats.openCount}</div>
         </button>
 
         <button
@@ -228,9 +222,8 @@ export const EngineeringIntelligenceView: React.FC = () => {
             focusFilter === 'unverified-cause' ? 'border-[#FF6039] bg-[#FFF9F6]' : 'border-[#E4DDD2] bg-white hover:border-[#18181b]/40'
           }`}
         >
-          <div className="text-[11px] font-mono font-bold uppercase text-[#52525b]">No Verified Root Cause</div>
-          <div className="mt-1 text-2xl font-bold text-[#C2410C]">{stats.lackingConfirmedCauseCount}</div>
-          <div className="text-xs text-[#52525b] mt-0.5">Requires human confirmation</div>
+          <div className="text-[11px] font-mono font-bold uppercase text-[#52525b]">Missing Root Cause</div>
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[#C2410C]">{stats.lackingConfirmedCauseCount}</div>
         </button>
 
         <button
@@ -240,39 +233,48 @@ export const EngineeringIntelligenceView: React.FC = () => {
             focusFilter === 'needs-retest' ? 'border-[#FF6039] bg-[#FFF9F6]' : 'border-[#E4DDD2] bg-white hover:border-[#18181b]/40'
           }`}
         >
-          <div className="text-[11px] font-mono font-bold uppercase text-[#52525b]">Awaiting Retest Evidence</div>
-          <div className="mt-1 text-2xl font-bold text-[#18181b]">{stats.lackingRetestCount}</div>
-          <div className="text-xs text-[#52525b] mt-0.5">Not yet verified fixed</div>
+          <div className="text-[11px] font-mono font-bold uppercase text-[#52525b]">Awaiting Retest</div>
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[#18181b]">{stats.lackingRetestCount}</div>
         </button>
 
         <div className="rounded-xl border border-[#E4DDD2] bg-white p-4">
-          <div className="text-[11px] font-mono font-bold uppercase text-[#52525b]">Open Prevention Actions</div>
-          <div className="mt-1 text-2xl font-bold text-[#18181b]">{stats.openPreventionCount}</div>
-          <div className="text-xs text-[#52525b] mt-0.5">
-            {stats.recurringAreas.length > 0
-              ? `Recurring: ${stats.recurringAreas[0].area} (${stats.recurringAreas[0].count})`
-              : 'No recurring area detected'}
-          </div>
+          <div className="text-[11px] font-mono font-bold uppercase text-[#52525b]">Open Preventions</div>
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[#18181b]">{stats.openPreventionCount}</div>
+          {stats.recurringAreas.length > 0 && (
+            <div className="text-xs text-[#52525b] mt-0.5 truncate">
+              {stats.recurringAreas[0].area} ({stats.recurringAreas[0].count})
+            </div>
+          )}
         </div>
       </div>
 
       {/* Filters */}
-      <div className="rounded-xl border border-[#E4DDD2] bg-white p-3.5 flex flex-col md:flex-row gap-3 justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                categoryFilter === cat
-                  ? 'bg-[#18181b] text-white border-[#18181b]'
-                  : 'bg-[#FAF7F2] text-[#3f3f46] border-[#E4DDD2]'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+      <div className="rounded-xl border border-[#E4DDD2] bg-white p-3.5 flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter incidents by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value as 'All' | IncidentCategory)}
+            className="rounded-lg border border-[#E4DDD2] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#18181b] focus:border-[#FF6039] focus:bg-white focus:outline-none cursor-pointer"
+          >
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat === 'All' ? 'All Categories' : cat}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter incidents by verification status"
+            value={focusFilter}
+            onChange={(e) => setFocusFilter(e.target.value as typeof focusFilter)}
+            className="rounded-lg border border-[#E4DDD2] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#18181b] focus:border-[#FF6039] focus:bg-white focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Statuses</option>
+            <option value="open">Unresolved Only</option>
+            <option value="unverified-cause">Missing Root Cause</option>
+            <option value="needs-retest">Awaiting Retest</option>
+          </select>
         </div>
 
         <div className="relative md:w-72">

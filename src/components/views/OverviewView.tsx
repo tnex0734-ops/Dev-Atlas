@@ -387,9 +387,6 @@ export const OverviewView: React.FC = () => {
                 <div className="text-sm font-sans font-bold text-[#18181b]">
                   Verified Deliverables
                 </div>
-                <p className="text-xs text-[#52525b] font-sans line-clamp-1">
-                  Passed QA & merged into main
-                </p>
               </div>
             </div>
 
@@ -454,9 +451,6 @@ export const OverviewView: React.FC = () => {
                 <div className="text-sm font-sans font-bold text-[#18181b]">
                   Under Development
                 </div>
-                <p className="text-xs text-[#52525b] font-sans truncate">
-                  Active code reviews & branch builds
-                </p>
               </div>
             </div>
 
@@ -521,9 +515,6 @@ export const OverviewView: React.FC = () => {
                 <div className="text-sm font-sans font-bold text-[#18181b]">
                   Critical Hotspots
                 </div>
-                <p className="text-xs text-[#52525b] font-sans truncate">
-                  2 security reviews • 1 dependency
-                </p>
               </div>
             </div>
 

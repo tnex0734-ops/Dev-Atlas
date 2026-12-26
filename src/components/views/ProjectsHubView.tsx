@@ -93,9 +93,6 @@ export const ProjectsHubView: React.FC = () => {
               {activeWorkspace.code} {activeWorkspace.version}
             </span>
           </div>
-          <p className="mt-1 text-sm text-[#3f3f46]">
-            {activeWorkspace.tagline} — Unified delivery context across requirements, design parity, tasks, and roadmap ({activeWorkspace.activeSprint}).
-          </p>
         </div>
       </header>
 

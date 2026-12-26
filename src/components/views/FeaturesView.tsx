@@ -40,49 +40,40 @@ export const FeaturesView: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Layers className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Features Master Directory
-            </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <Layers className="h-5 w-5 text-[#171717]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Features Directory
+          </h1>
+          <span className="font-mono text-[11px] text-[#52525b]">({filteredFeatures.length})</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-56">
+            <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-[#52525b]" aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Search features"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search features..."
+              className="w-full rounded-lg border border-[#E4DDD2] bg-white pl-8 pr-3 py-1.5 text-xs text-[#171717] focus:border-[#FF6039] focus:outline-none"
+            />
           </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Inventory of all platform capabilities mapped across lifecycle stages from discovery to shipped production.
-          </p>
-        </div>
-      </div>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#52525b]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search features, codes, categories..."
-            className="w-full rounded-[6px] border border-[#ebebeb] bg-white pl-9 pr-4 py-2 text-xs sm:text-sm text-[#171717] placeholder-[#8f8f8f] focus:border-[#171717] focus:outline-none"
-          />
-        </div>
-
-        {/* Stage Filter */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          {stages.map((st) => (
-            <button
-              key={st}
-              onClick={() => setFilterStage(st)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all ${
-                filterStage === st
-                  ? 'bg-[#171717] text-white font-medium shadow-sm'
-                  : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
+          <select
+            aria-label="Filter features by stage"
+            value={filterStage}
+            onChange={(e) => setFilterStage(e.target.value)}
+            className="rounded-lg border border-[#E4DDD2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#FF6039] focus:outline-none"
+          >
+            {stages.map((st) => (
+              <option key={st} value={st}>
+                Stage: {st}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

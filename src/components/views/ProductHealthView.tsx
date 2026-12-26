@@ -69,22 +69,15 @@ export const ProductHealthView: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Activity className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              Product Health Radar
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            Real-time platform telemetry, crash-free rates, P99 stream latency, and live regression tracking across client endpoints.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#ebebeb] pb-4">
+        <div className="flex items-center gap-2">
+          <Activity className="h-5 w-5 text-[#171717]" aria-hidden="true" />
+          <h1 className="type-page-title text-[#18181b]">
+            Product Health Radar
+          </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <StatusBadge label="Telemetry Polling: 10s Live" variant="green" dot />
-        </div>
+        <StatusBadge label="Platform Telemetry" variant="green" dot />
       </div>
 
       {/* Role Memory: Ops Decisions & Production Rationale */}

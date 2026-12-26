@@ -22,6 +22,7 @@ export const ContextBlocksView: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isAddModalOpen, setAddModalOpen] = useState(false);
+  const [blockFormError, setBlockFormError] = useState('');
 
   // New Block form
   const [blockTitle, setBlockTitle] = useState('');
@@ -51,12 +52,20 @@ export const ContextBlocksView: React.FC = () => {
 
   const handleCreateBlock = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!blockTitle.trim() || !blockContent.trim()) return;
+    if (blockTitle.trim().length < 3) {
+      setBlockFormError('Enter a block title (at least 3 characters).');
+      return;
+    }
+    if (blockContent.trim().length < 10) {
+      setBlockFormError('Enter a specification or contract (at least 10 characters).');
+      return;
+    }
+    setBlockFormError('');
 
     addContextBlock({
-      title: blockTitle,
+      title: blockTitle.trim(),
       category: blockCategory,
-      content: blockContent,
+      content: blockContent.trim(),
       author: 'Project Maintainer',
       tags: blockTags.split(',').map((t) => t.trim()).filter(Boolean),
     });
@@ -70,19 +79,26 @@ export const ContextBlocksView: React.FC = () => {
     <div className="space-y-8 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#ebebeb] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-[#171717]" />
-            <h1 className="type-page-title text-[#18181b]">
-              System Context Blocks Hub
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#4d4d4d]">
-            First-class architectural specifications, API contracts, security rules, and state machine definitions injected into AI coding workflows.
-          </p>
+        <div className="flex items-center gap-2">
+          <BookOpen className="h-5 w-5 text-[#171717]" />
+          <h1 className="type-page-title text-[#18181b]">
+            System Context Blocks Hub
+          </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            aria-label="Filter context blocks by category"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-xs font-medium text-[#171717] focus:border-[#171717] focus:outline-none cursor-pointer"
+          >
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat === 'All' ? `All Categories (${contextBlocks.length})` : cat}
+              </option>
+            ))}
+          </select>
           <button
             onClick={() => setActiveSection('prompts')}
             className="flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-xs font-mono font-medium text-[#171717] hover:bg-[#fafafa]"
@@ -91,30 +107,16 @@ export const ContextBlocksView: React.FC = () => {
             <span>AI Prompt Builder</span>
           </button>
           <button
-            onClick={() => setAddModalOpen(true)}
+            onClick={() => {
+              setBlockFormError('');
+              setAddModalOpen(true);
+            }}
             className="flex items-center gap-2 rounded-[6px] bg-[#171717] px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#333333] transition-all shadow-[0px_1px_2px_rgba(0,0,0,0.08)]"
           >
             <Plus className="h-4 w-4" />
             <span>Add Context Block</span>
           </button>
         </div>
-      </div>
-
-      {/* Category Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all ${
-              selectedCategory === cat
-                ? 'bg-[#171717] text-white font-medium shadow-sm'
-                : 'bg-white text-[#52525b] hover:text-[#171717] border border-[#ebebeb]'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
       </div>
 
       {/* Blocks List */}
@@ -196,30 +198,43 @@ export const ContextBlocksView: React.FC = () => {
       {/* Add Block Modal */}
       <Modal
         isOpen={isAddModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={() => {
+          setBlockFormError('');
+          setAddModalOpen(false);
+        }}
         title="Add Architectural Context Block"
         subtitle="Record reusable system contracts, security policies, and performance constraints."
       >
-        <form onSubmit={handleCreateBlock} className="space-y-4">
+        <form onSubmit={handleCreateBlock} noValidate className="space-y-4">
+          {blockFormError && (
+            <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {blockFormError}
+            </div>
+          )}
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="ctx-title-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Block Title
             </label>
             <input
+              id="ctx-title-input"
               type="text"
               required
               value={blockTitle}
-              onChange={(e) => setBlockTitle(e.target.value)}
+              onChange={(e) => {
+                setBlockTitle(e.target.value);
+                if (blockFormError) setBlockFormError('');
+              }}
               placeholder="e.g. WebSocket Event Bus Serialization Contract"
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="ctx-category-select" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Category
             </label>
             <select
+              id="ctx-category-select"
               value={blockCategory}
               onChange={(e) => setBlockCategory(e.target.value as any)}
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs text-[#171717] font-mono focus:border-[#171717] focus:bg-white focus:outline-none"
@@ -233,24 +248,29 @@ export const ContextBlocksView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="ctx-content-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Specification / Code Snippet
             </label>
             <textarea
+              id="ctx-content-input"
               rows={6}
               required
               value={blockContent}
-              onChange={(e) => setBlockContent(e.target.value)}
+              onChange={(e) => {
+                setBlockContent(e.target.value);
+                if (blockFormError) setBlockFormError('');
+              }}
               placeholder="Paste exact TypeScript interface, state machine transitions, or API contract..."
               className="w-full rounded-[6px] border border-[#ebebeb] bg-[#fafafa] p-2.5 text-xs sm:text-sm text-[#171717] font-mono focus:border-[#171717] focus:bg-white focus:outline-none leading-relaxed"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
+            <label htmlFor="ctx-tags-input" className="block text-xs font-mono text-[#52525b] uppercase tracking-wider mb-1">
               Tags (Comma separated)
             </label>
             <input
+              id="ctx-tags-input"
               type="text"
               value={blockTags}
               onChange={(e) => setBlockTags(e.target.value)}
@@ -261,7 +281,10 @@ export const ContextBlocksView: React.FC = () => {
           <div className="pt-4 border-t border-[#ebebeb] flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => setAddModalOpen(false)}
+              onClick={() => {
+                setBlockFormError('');
+                setAddModalOpen(false);
+              }}
               className="rounded-[6px] border border-[#ebebeb] bg-white px-4 py-2 text-xs text-[#4d4d4d] hover:bg-[#fafafa]"
             >
               Cancel

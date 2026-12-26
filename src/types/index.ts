@@ -72,7 +72,17 @@ export type RequirementStage = 'Discovery' | 'In Design' | 'In Development' | 'R
 
 export interface FeedbackItem {
   id: string;
-  source: 'Google Play' | 'App Store' | 'Reddit' | 'GitHub Issues' | 'Support Desk' | 'Discord' | 'Twitter / X' | 'User Survey';
+  source:
+    | 'Google Play'
+    | 'App Store'
+    | 'Reddit'
+    | 'GitHub Issues'
+    | 'Support Desk'
+    | 'Discord'
+    | 'Twitter / X'
+    | 'User Survey'
+    | 'Hacker News'
+    | 'Stack Overflow';
   userHandle: string;
   rating?: number;
   comment: string;
