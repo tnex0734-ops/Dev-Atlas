@@ -1,6 +1,7 @@
 // Living Document Repository: coordinates IndexedDB document metadata, binary Blobs,
 // immutable revision history, linked meetings, proposals, and audit logs.
 
+import { ProjectMeeting } from '../../types';
 import {
   DocumentAuditEvent,
   DocumentChangeProposal,
@@ -15,7 +16,15 @@ import {
 } from '../../data/livingDocsDemoData';
 import { DOCX_MIME, sanitizeDocxFileName } from './docxBinaryUtils';
 import { inspectDocxPackage } from './docxInspectionService';
+import {
+  computeMeetingDocumentFingerprint,
+  generateMeetingDocxPackage,
+} from './docxGeneratorService';
 import { getLivingDocsStorage } from './adapters/IndexedDbDocumentStorage';
+
+export function getAutoMeetingDocId(meetingId: string): string {
+  return `DOC-MTG-${meetingId}`;
+}
 
 export const livingDocumentRepository = {
   async listDocumentsForProject(projectId: string): Promise<LivingDocument[]> {
@@ -111,6 +120,7 @@ export const livingDocumentRepository = {
       updatedAt: now,
       linkedMeetingIds,
       anchors: inspection.anchors,
+      documentKind: 'existing-handbook',
       isDemoData: options.isDemoData,
     };
     await storage.saveDocument(docRecord);
@@ -194,5 +204,130 @@ export const livingDocumentRepository = {
     };
     await getLivingDocsStorage().saveDocument(updated);
     return updated;
+  },
+
+  async ensureMeetingReportDocumentSynced(options: {
+    projectId: string;
+    meeting: ProjectMeeting;
+    actorUserId: string;
+    actorRole: string;
+  }): Promise<{
+    document: LivingDocument;
+    blob: Blob;
+    updated: boolean;
+    revisionCreated?: number;
+  }> {
+    const storage = getLivingDocsStorage();
+    const docId = getAutoMeetingDocId(options.meeting.id);
+    const fingerprint = computeMeetingDocumentFingerprint(options.meeting);
+    const existing = await storage.getDocument(docId);
+
+    if (existing && existing.sourceFingerprint === fingerprint) {
+      const existingBlob = await storage.getBlob(docId, existing.currentRevision);
+      if (existingBlob) {
+        return { document: existing, blob: existingBlob, updated: false };
+      }
+    }
+
+    const pkg = await generateMeetingDocxPackage(options.meeting);
+    const inspection = await inspectDocxPackage(pkg.bytes, pkg.fileName);
+    if (!inspection.valid) {
+      throw new Error(inspection.error || 'Generated meeting DOCX failed validation.');
+    }
+
+    const now = new Date().toISOString();
+    const nextRevNum = existing ? existing.currentRevision + 1 : 1;
+    const blobKey = await storage.saveBlob(docId, nextRevNum, pkg.blob, pkg.sha256);
+
+    if (existing) {
+      const prevRevs = await storage.listRevisions(docId);
+      for (const r of prevRevs) {
+        if (r.status === 'current') {
+          await storage.saveRevision({ ...r, status: 'superseded' });
+        }
+      }
+    }
+
+    const newRev: DocumentRevision = {
+      id: `${docId}:rev:${nextRevNum}`,
+      documentId: docId,
+      revision: nextRevNum,
+      sha256: pkg.sha256,
+      byteSize: pkg.byteSize,
+      blobKey,
+      sourceMeetingId: options.meeting.id,
+      sourceMeetingCode: options.meeting.meetingCode,
+      proposalIds: [],
+      approvedBy: options.actorUserId || 'Meeting Intelligence',
+      reviewerRole: options.actorRole,
+      approvedAt: now,
+      storageMode: 'indexeddb-local-demo',
+      status: 'current',
+      summaryNote:
+        nextRevNum === 1
+          ? `Generated formatted Meeting Intelligence DOCX (v1)`
+          : `Live-updated from latest edits in ${options.meeting.meetingCode} (v${nextRevNum})`,
+    };
+    await storage.saveRevision(newRev);
+
+    const updatedDoc: LivingDocument = {
+      id: docId,
+      projectId: existing?.projectId || options.projectId,
+      fileName: pkg.fileName,
+      mimeType: DOCX_MIME,
+      storageMode: 'indexeddb-local-demo',
+      currentRevision: nextRevNum,
+      currentSha256: pkg.sha256,
+      byteSize: pkg.byteSize,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+      linkedMeetingIds: existing?.linkedMeetingIds.includes(options.meeting.id)
+        ? existing.linkedMeetingIds
+        : [...(existing?.linkedMeetingIds || []), options.meeting.id],
+      anchors: inspection.anchors,
+      documentKind: 'meeting-report',
+      sourceFingerprint: fingerprint,
+      isDemoData: Boolean(options.meeting.isDemoData),
+    };
+    await storage.saveDocument(updatedDoc);
+
+    await storage.appendAuditEvent({
+      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      projectId: updatedDoc.projectId,
+      documentId: docId,
+      meetingId: options.meeting.id,
+      proposalId: '',
+      actorUserId: options.actorUserId || 'Meeting Intelligence',
+      actorRole: options.actorRole,
+      action: existing ? 'document_synced' : 'document_linked',
+      timestamp: now,
+      beforeSha256: existing?.currentSha256,
+      afterSha256: pkg.sha256,
+      revision: nextRevNum,
+      detail: existing
+        ? `Live-updated ${pkg.fileName} to v${nextRevNum} after meeting changes.`
+        : `Created documented Word report ${pkg.fileName} (v1) from ${options.meeting.meetingCode}.`,
+    });
+
+    return {
+      document: updatedDoc,
+      blob: pkg.blob,
+      updated: true,
+      revisionCreated: nextRevNum,
+    };
+  },
+
+  async syncAutoMeetingDocxIfExists(options: {
+    projectId: string;
+    meeting: ProjectMeeting;
+    actorUserId: string;
+    actorRole: string;
+  }): Promise<boolean> {
+    const existing = await getLivingDocsStorage().getDocument(
+      getAutoMeetingDocId(options.meeting.id)
+    );
+    if (!existing) return false;
+    const res = await this.ensureMeetingReportDocumentSynced(options);
+    return res.updated;
   },
 };

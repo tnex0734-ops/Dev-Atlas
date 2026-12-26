@@ -1,5 +1,16 @@
-import React from 'react';
-import { Copy, Download, Printer, FileText, Clock, FileJson } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Copy,
+  Download,
+  Printer,
+  FileText,
+  Clock,
+  FileJson,
+  FileCheck2,
+  Loader2,
+  Eye,
+  ArrowUpRight,
+} from 'lucide-react';
 import { ProjectMeeting } from '../../types';
 import {
   ExportableReportSection,
@@ -9,11 +20,18 @@ import {
   formatReportAsPlainText,
   formatSectionAsText,
 } from '../../services/meetingExportService';
+import {
+  computeMeetingDocumentFingerprint,
+  downloadMeetingDocx,
+  generateMeetingDocxPackage,
+} from '../../services/livingDocs/docxGeneratorService';
+import { renderDocxBlobPreview } from '../../services/livingDocs/docxPreviewService';
 import { copyTextToClipboard } from './meetingUiHelpers';
 
 interface MeetingReportTabProps {
   meeting: ProjectMeeting;
   onReopenTranscript: () => void;
+  onOpenLivingDocs?: () => void;
   onJumpToSegment: (segmentId: string) => void;
   onCopySuccess: (msg: string) => void;
   onWarning: (msg: string) => void;
@@ -22,12 +40,71 @@ interface MeetingReportTabProps {
 export const MeetingReportTab: React.FC<MeetingReportTabProps> = ({
   meeting,
   onReopenTranscript,
+  onOpenLivingDocs,
   onJumpToSegment,
   onCopySuccess,
   onWarning,
 }) => {
   const report = meeting.intelligenceReport;
   const safeBaseName = `${meeting.meetingCode.toLowerCase()}-meeting-report`;
+
+  const [reportFormatMode, setReportFormatMode] = useState<'structured' | 'docx'>('structured');
+  const [docxMeta, setDocxMeta] = useState<{
+    fileName: string;
+    byteSize: number;
+    sha256: string;
+    blob: Blob;
+  } | null>(null);
+  const [isBuildingDocx, setIsBuildingDocx] = useState(false);
+  const [docxError, setDocxError] = useState<string | null>(null);
+  const docxHostRef = useRef<HTMLDivElement | null>(null);
+
+  const meetingFingerprint = useMemo(
+    () => computeMeetingDocumentFingerprint(meeting),
+    [meeting]
+  );
+
+  useEffect(() => {
+    if (reportFormatMode !== 'docx') return;
+    let cancelled = false;
+    setIsBuildingDocx(true);
+    setDocxError(null);
+    generateMeetingDocxPackage(meeting)
+      .then(async (pkg) => {
+        if (cancelled) return;
+        setDocxMeta({
+          fileName: pkg.fileName,
+          byteSize: pkg.byteSize,
+          sha256: pkg.sha256,
+          blob: pkg.blob,
+        });
+        if (docxHostRef.current) {
+          await renderDocxBlobPreview(pkg.blob, docxHostRef.current);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setDocxError(
+            err instanceof Error ? err.message : 'Unable to compile live Word DOCX preview.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsBuildingDocx(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reportFormatMode, meeting, meetingFingerprint]);
+
+  const handleDownloadDocx = async () => {
+    try {
+      const res = await downloadMeetingDocx(meeting);
+      onCopySuccess(`Downloaded ${res.fileName} (${Math.max(1, Math.round(res.byteSize / 1024))} KB)`);
+    } catch (err) {
+      onWarning(err instanceof Error ? err.message : 'Unable to generate Word (.docx) file.');
+    }
+  };
 
   const copySection = async (section: ExportableReportSection, label: string) => {
     const ok = await copyTextToClipboard(formatSectionAsText(meeting, section));
@@ -87,7 +164,11 @@ export const MeetingReportTab: React.FC<MeetingReportTabProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={handleCopyFullSummary} className="btn-primary-orange text-xs py-2 px-3.5">
+          <button type="button" onClick={() => void handleDownloadDocx()} className="btn-primary-orange text-xs py-2 px-3.5">
+            <Download className="h-3.5 w-3.5" />
+            Word (.docx)
+          </button>
+          <button type="button" onClick={handleCopyFullSummary} className="btn-secondary-dark text-xs py-2 px-3">
             <Copy className="h-3.5 w-3.5" />
             Copy Summary
           </button>
@@ -134,13 +215,110 @@ export const MeetingReportTab: React.FC<MeetingReportTabProps> = ({
         </div>
       </div>
 
-      {meeting.isDemoData && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900">
-          DEMO DATA — This report summarizes a synthetic illustrative transcript for demonstration purposes.
+      {/* Report View Mode Toggle: Structured Sections vs Live Word (.docx) Document */}
+      <div className="rounded-xl border border-[#EBE5DC] bg-[#FAF7F2] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="inline-flex rounded-lg border border-[#E4DDD2] bg-white p-0.5">
+          <button
+            type="button"
+            onClick={() => setReportFormatMode('structured')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold cursor-pointer ${
+              reportFormatMode === 'structured'
+                ? 'bg-[#18181b] text-white'
+                : 'text-[#52525b] hover:text-[#18181b]'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            Structured Report
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportFormatMode('docx')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold cursor-pointer ${
+              reportFormatMode === 'docx'
+                ? 'bg-[#18181b] text-white'
+                : 'text-[#52525b] hover:text-[#18181b]'
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Live Word Document (.docx)
+          </button>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[#52525b]">
+            {reportFormatMode === 'docx'
+              ? 'Real OOXML .docx compiled live from meeting outcomes'
+              : 'Switch to Live Word Document (.docx) to preview formatted Word pages'}
+          </span>
+          {onOpenLivingDocs && (
+            <button
+              type="button"
+              onClick={onOpenLivingDocs}
+              className="inline-flex items-center gap-1 font-semibold text-[#C2410C] hover:underline cursor-pointer"
+            >
+              <span>Update Existing .docx</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {reportFormatMode === 'docx' && (
+        <section
+          aria-label="Live Word Document Report Preview"
+          className="rounded-xl border border-[#EBE5DC] bg-white overflow-hidden"
+        >
+          <div className="border-b border-[#EBE5DC] bg-[#FAF7F2] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-[#C2410C]" />
+              <strong className="text-[#18181b]">
+                {docxMeta?.fileName || `${meeting.meetingCode}_Minutes.docx`}
+              </strong>
+              {docxMeta && (
+                <span className="font-mono text-[11px] text-[#52525b] tabular-nums">
+                  {Math.max(1, Math.round(docxMeta.byteSize / 1024))} KB • SHA-256{' '}
+                  {docxMeta.sha256.slice(0, 12)}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleDownloadDocx()}
+              className="btn-primary-orange text-xs py-1.5 px-3"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download Word (.docx)
+            </button>
+          </div>
+          <div className="p-4 bg-[#F3EFE8]/60 min-h-[420px] max-h-[760px] overflow-auto">
+            {isBuildingDocx && (
+              <div className="mb-3 flex items-center gap-2 rounded-lg border border-[#EBE5DC] bg-white px-3 py-2 text-xs text-[#3f3f46]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" />
+                <span>Compiling live .docx package from meeting intelligence...</span>
+              </div>
+            )}
+            {docxError && (
+              <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+                {docxError}
+              </div>
+            )}
+            <div
+              ref={docxHostRef}
+              className="docx-preview-host bg-white rounded-lg shadow-sm border border-[#E4DDD2] min-h-[360px]"
+            />
+          </div>
+        </section>
       )}
 
-      {/* 1. Meeting Information */}
+      {reportFormatMode === 'structured' && (
+        <>
+          {meeting.isDemoData && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900">
+              DEMO DATA — This report summarizes a synthetic illustrative transcript for demonstration purposes.
+            </div>
+          )}
+
+          {/* 1. Meeting Information */}
       {sectionWrapper(
         '1',
         'Meeting Information',
@@ -492,6 +670,8 @@ export const MeetingReportTab: React.FC<MeetingReportTabProps> = ({
         ) : (
           <p className="text-xs text-[#52525b] italic">No next steps recorded.</p>
         )
+      )}
+        </>
       )}
     </div>
   );

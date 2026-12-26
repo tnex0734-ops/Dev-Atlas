@@ -1,10 +1,12 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
   Clock,
+  Download,
   Users,
   BrainCircuit,
+  FileCheck2,
   FileText,
   Sparkles,
   Pencil,
@@ -38,6 +40,11 @@ import {
   slugifySpeakerId,
 } from '../../services/meetingIntelligenceService';
 import { formatSectionAsText } from '../../services/meetingExportService';
+import {
+  computeMeetingDocumentFingerprint,
+  downloadMeetingDocx,
+} from '../../services/livingDocs/docxGeneratorService';
+import { livingDocumentRepository } from '../../services/livingDocs/livingDocumentRepository';
 import {
   MEETING_TYPES,
   copyTextToClipboard,
@@ -513,6 +520,31 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({
   const reviewerRole: RoleType = auth?.projectRole || activeRole;
   const isProjectMember = Boolean(auth?.user || !auth || auth.isDemoMode);
 
+  const meetingFingerprint = useMemo(
+    () => computeMeetingDocumentFingerprint(meeting),
+    [meeting]
+  );
+
+  useEffect(() => {
+    void livingDocumentRepository
+      .syncAutoMeetingDocxIfExists({
+        projectId: resolvedProjectId,
+        meeting,
+        actorUserId: reviewerName || reviewerUserId || 'Meeting Intelligence',
+        actorRole: reviewerRole,
+      })
+      .catch(() => undefined);
+  }, [resolvedProjectId, meeting, meetingFingerprint, reviewerName, reviewerUserId, reviewerRole]);
+
+  const handleQuickDownloadDocx = async () => {
+    try {
+      const res = await downloadMeetingDocx(meeting);
+      onToast(`Downloaded ${res.fileName}`, 'success');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Could not build .docx file.', 'error');
+    }
+  };
+
   const tabs: Array<{ id: MeetingDetailTab; label: string; count?: number }> = [
     { id: 'overview', label: 'Overview' },
     { id: 'transcript', label: 'Transcript', count: counts.segmentsCount || undefined },
@@ -787,6 +819,39 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({
       {/* ── Tab Body ── */}
       {activeTab === 'overview' && (
         <div className="space-y-5">
+          {/* Quick Live Word Document (.docx) Strip */}
+          <div className="rounded-xl border border-[#EBE5DC] bg-[#FAF7F2] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 text-xs">
+              <FileCheck2 className="h-4 w-4 text-[#C2410C] shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <p className="font-semibold text-[#18181b]">
+                  Documented Meeting Format (.docx) &amp; Live Sync
+                </p>
+                <p className="text-[#52525b] text-[11px] mt-0.5">
+                  Preview this meeting as a formatted Word document, patch an existing project `.docx`, or download directly.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('docs')}
+                className="btn-secondary-dark text-xs py-1.5 px-3"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#C2410C]" />
+                <span>View / Sync Live .docx</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleQuickDownloadDocx()}
+                className="btn-primary-orange text-xs py-1.5 px-3"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download .docx</span>
+              </button>
+            </div>
+          </div>
+
           {/* Executive Summary */}
           <section className="rounded-xl border border-[#EBE5DC] bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f3efe8] pb-3">
@@ -1259,6 +1324,7 @@ export const MeetingDetailView: React.FC<MeetingDetailViewProps> = ({
         <MeetingReportTab
           meeting={meeting}
           onReopenTranscript={() => setActiveTab('transcript')}
+          onOpenLivingDocs={() => setActiveTab('docs')}
           onJumpToSegment={jumpToTranscriptSegment}
           onCopySuccess={(msg) => onToast(msg, 'success')}
           onWarning={(msg) => onToast(msg, 'amber')}

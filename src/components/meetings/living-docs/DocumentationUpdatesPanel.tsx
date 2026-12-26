@@ -30,6 +30,7 @@ import {
   canApproveProposal,
   extractProposalsFromMeeting,
 } from '../../../services/livingDocs/meetingOutcomeProposalService';
+import { computeMeetingDocumentFingerprint } from '../../../services/livingDocs/docxGeneratorService';
 import {
   authorizeDocumentationReviewer,
   documentSyncService,
@@ -102,6 +103,15 @@ export const DocumentationUpdatesPanel: React.FC<DocumentationUpdatesPanelProps>
   const [allowCreateUpdatesSection, setAllowCreateUpdatesSection] = useState<boolean>(false);
   const [previewRefreshKey, setPreviewRefreshKey] = useState<number>(0);
   const [expandPreview, setExpandPreview] = useState<boolean>(false);
+  const [liveUpdateNotice, setLiveUpdateNotice] = useState<string | null>(null);
+  const lastFingerprintRef = useRef<string>('');
+  const lastMeetingIdRef = useRef<string>(meeting.id);
+  const selectedDocIdRef = useRef<string | undefined>(undefined);
+
+  const meetingFingerprint = useMemo(
+    () => computeMeetingDocumentFingerprint(meeting),
+    [meeting]
+  );
 
   const authCheck = useMemo(
     () =>
@@ -118,12 +128,20 @@ export const DocumentationUpdatesPanel: React.FC<DocumentationUpdatesPanelProps>
       setIsLoading(true);
       setLoadError(null);
       try {
+        if (lastMeetingIdRef.current !== meeting.id) {
+          lastMeetingIdRef.current = meeting.id;
+          lastFingerprintRef.current = '';
+          selectedDocIdRef.current = undefined;
+        }
+        const effectivePreferredId = preferredDocId ?? selectedDocIdRef.current;
+
+        const isSeededHandbookMeeting =
+          meeting.id === DEMO_LIVING_DOCS_MEETING_ID ||
+          meeting.meetingCode === 'MTG-SIGN-024';
+
         // Ensure MTG-SIGN-024 automatically seeds/links Signals_Lab_Engineering_Handbook_v1.docx
         let seededDemoDoc: LivingDocument | null = null;
-        if (
-          meeting.id === DEMO_LIVING_DOCS_MEETING_ID ||
-          meeting.meetingCode === 'MTG-SIGN-024'
-        ) {
+        if (isSeededHandbookMeeting) {
           seededDemoDoc = await livingDocumentRepository.ensureDemoHandbookLinked({
             projectId,
             meetingId: meeting.id,
@@ -133,15 +151,57 @@ export const DocumentationUpdatesPanel: React.FC<DocumentationUpdatesPanelProps>
         }
 
         const allDocs = await livingDocumentRepository.listDocumentsForProject(projectId);
-        setProjectDocs(allDocs);
-
-        const targetDoc =
-          (preferredDocId ? allDocs.find((d) => d.id === preferredDocId) : undefined) ||
+        let targetDoc =
+          (effectivePreferredId ? allDocs.find((d) => d.id === effectivePreferredId) : undefined) ||
           seededDemoDoc ||
+          allDocs.find(
+            (d) => d.linkedMeetingIds.includes(meeting.id) && d.documentKind !== 'meeting-report'
+          ) ||
+          allDocs.find(
+            (d) =>
+              d.documentKind === 'existing-handbook' &&
+              !d.isDemoData &&
+              d.id !== DEMO_HANDBOOK_DOC_ID
+          ) ||
+          allDocs.find((d) => d.id === `DOC-MTG-${meeting.id}`) ||
           allDocs.find((d) => d.linkedMeetingIds.includes(meeting.id)) ||
-          allDocs.find((d) => d.id === DEMO_HANDBOOK_DOC_ID) ||
-          allDocs[0] ||
           null;
+
+        // If no existing document is linked for a regular/newly created meeting,
+        // automatically create & keep its documented Meeting Intelligence .docx synced live.
+        let initialSyncedBlob: Blob | null = null;
+        if (!targetDoc && !isSeededHandbookMeeting && !preferredDocId) {
+          const synced = await livingDocumentRepository.ensureMeetingReportDocumentSynced({
+            projectId,
+            meeting,
+            actorUserId: reviewerName || reviewerUserId || 'Meeting Intelligence',
+            actorRole: reviewerRole,
+          });
+          targetDoc = synced.document;
+          initialSyncedBlob = synced.blob;
+        } else if (
+          targetDoc &&
+          (targetDoc.documentKind === 'meeting-report' || targetDoc.id.startsWith('DOC-MTG-'))
+        ) {
+          const synced = await livingDocumentRepository.ensureMeetingReportDocumentSynced({
+            projectId,
+            meeting,
+            actorUserId: reviewerName || reviewerUserId || 'Meeting Intelligence',
+            actorRole: reviewerRole,
+          });
+          targetDoc = synced.document;
+          initialSyncedBlob = synced.blob;
+          if (synced.updated && synced.revisionCreated && synced.revisionCreated > 1) {
+            setLiveUpdateNotice(
+              `Auto-updated ${targetDoc.fileName} to v${synced.revisionCreated} from latest meeting edits.`
+            );
+          }
+        } else if (targetDoc && !targetDoc.linkedMeetingIds.includes(meeting.id)) {
+          await livingDocumentRepository.linkMeetingToDocument(targetDoc.id, meeting.id);
+        }
+
+        const refreshedDocs = await livingDocumentRepository.listDocumentsForProject(projectId);
+        setProjectDocs(refreshedDocs);
 
         if (!targetDoc) {
           setActiveDoc(null);
@@ -154,20 +214,50 @@ export const DocumentationUpdatesPanel: React.FC<DocumentationUpdatesPanelProps>
         }
 
         const [blob, revs, events, existingMeetingProps] = await Promise.all([
-          livingDocumentRepository.getDocumentBlob(targetDoc.id, targetDoc.currentRevision),
+          initialSyncedBlob
+            ? Promise.resolve(initialSyncedBlob)
+            : livingDocumentRepository.getDocumentBlob(targetDoc.id, targetDoc.currentRevision),
           livingDocumentRepository.listRevisions(targetDoc.id),
           livingDocumentRepository.listAuditEvents(targetDoc.id),
           livingDocumentRepository.listProposalsForMeeting(meeting.id),
         ]);
 
         let docProposals = existingMeetingProps.filter((p) => p.documentId === targetDoc.id);
+        const fingerprintChanged =
+          Boolean(lastFingerprintRef.current) && lastFingerprintRef.current !== meetingFingerprint;
+        lastFingerprintRef.current = meetingFingerprint;
+
         if (docProposals.length === 0 && regenerateIfEmpty) {
           docProposals = extractProposalsFromMeeting(meeting, targetDoc, projectId);
           for (const prop of docProposals) {
             await livingDocumentRepository.saveProposal(prop);
           }
+        } else if (fingerprintChanged && targetDoc.documentKind !== 'meeting-report' && !isSeededHandbookMeeting) {
+          const fresh = extractProposalsFromMeeting(meeting, targetDoc, projectId);
+          const byId = new Map(docProposals.map((p) => [p.id, p]));
+          const merged = fresh.map((nextP) => {
+            const prev = byId.get(nextP.id);
+            if (!prev) return nextP;
+            if (prev.status === 'synced' && prev.syncId === nextP.syncId) return prev;
+            if (prev.editedText !== undefined) return { ...nextP, editedText: prev.editedText };
+            if (prev.status === 'rejected' && prev.syncId === nextP.syncId) return prev;
+            return nextP;
+          });
+          for (const prop of merged) {
+            await livingDocumentRepository.saveProposal(prop);
+          }
+          docProposals = merged;
+          setLiveUpdateNotice(
+            `Detected updates in ${meeting.meetingCode}. Review & apply changes below to patch ${targetDoc.fileName}.`
+          );
         }
 
+        // For custom user-uploaded existing documents, safely allow creating "Meeting Updates" heading if missing
+        if (!targetDoc.isDemoData && targetDoc.documentKind !== 'meeting-report') {
+          setAllowCreateUpdatesSection(true);
+        }
+
+        selectedDocIdRef.current = targetDoc.id;
         setActiveDoc(targetDoc);
         setActiveBlob(blob);
         setRevisions(revs);
@@ -182,12 +272,35 @@ export const DocumentationUpdatesPanel: React.FC<DocumentationUpdatesPanelProps>
         setIsLoading(false);
       }
     },
-    [meeting, projectId, reviewerUserId, reviewerRole]
+    [meeting, meetingFingerprint, projectId, reviewerName, reviewerUserId, reviewerRole]
   );
 
   useEffect(() => {
     void loadDocumentState();
   }, [loadDocumentState]);
+
+  const handleGenerateMeetingDocx = async () => {
+    setUploadError(null);
+    setSyncError(null);
+    setSyncConflict(false);
+    try {
+      const synced = await livingDocumentRepository.ensureMeetingReportDocumentSynced({
+        projectId,
+        meeting,
+        actorUserId: reviewerName || reviewerUserId || 'Meeting Intelligence',
+        actorRole: reviewerRole,
+      });
+      await loadDocumentState(synced.document.id, true);
+      onToast(
+        `${synced.document.fileName} (v${synced.document.currentRevision}) ready in live preview.`,
+        'success'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to generate Meeting DOCX.';
+      setSyncError(msg);
+      onToast(msg, 'error');
+    }
+  };
 
   const handleLoadDemoHandbook = async () => {
     setUploadError(null);
@@ -636,6 +749,15 @@ export const DocumentationUpdatesPanel: React.FC<DocumentationUpdatesPanelProps>
             <button
               type="button"
               disabled={isSyncing}
+              onClick={() => void handleGenerateMeetingDocx()}
+              className="btn-secondary-dark text-xs py-2 px-3 disabled:opacity-50"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+              <span>Generate Meeting .docx</span>
+            </button>
+            <button
+              type="button"
+              disabled={isSyncing}
               onClick={() => void handleLoadDemoHandbook()}
               className="btn-secondary-dark text-xs py-2 px-3 disabled:opacity-50"
             >
@@ -678,6 +800,24 @@ export const DocumentationUpdatesPanel: React.FC<DocumentationUpdatesPanelProps>
         )}
 
         {/* Errors & conflict notices */}
+        {liveUpdateNotice && !syncError && !uploadError && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-950"
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+              <span>{liveUpdateNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLiveUpdateNotice(null)}
+              className="text-[11px] font-semibold underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {(uploadError || loadError || syncError) && (
           <div
             role="alert"

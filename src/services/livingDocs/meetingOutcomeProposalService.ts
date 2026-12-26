@@ -112,6 +112,8 @@ export function extractProposalsFromMeeting(
     const anchor = headings.find((h) => h.label === targetHeadingLabel);
 
     const operation: DocumentPatchOperation = 'append_after_heading';
+    const proposedText = `${dec.text}${dec.whySelected ? ` Rationale: ${dec.whySelected}` : ''}`;
+    const textSig = computeNormalizedTextHash(proposedText).split(':')[0].slice(0, 6);
 
     proposals.push({
       id: `PROP-${meeting.id}-DEC-${idx + 1}`,
@@ -128,14 +130,65 @@ export function extractProposalsFromMeeting(
       operation,
       expectedDocumentRevision: document.currentRevision,
       expectedDocumentSha256: document.currentSha256,
-      proposedText: `${dec.text}${dec.whySelected ? ` Rationale: ${dec.whySelected}` : ''}`,
+      proposedText,
       selectedForSync: false,
       evidence,
       evidenceState,
       status: evidenceState === 'no_evidence' ? 'draft' : 'needs_review',
-      syncId: `sync-${meeting.meetingCode.toLowerCase()}-dec-${idx + 1}`,
+      syncId: `sync-${meeting.meetingCode.toLowerCase()}-dec-${idx + 1}-${textSig}`,
     });
   });
+
+  // Follow-up action items summary (explicitly recorded as assigned tasks/follow-ups, never policy)
+  if (meeting.actionItems.length > 0) {
+    const actionTargetHeading =
+      headings.find((h) => h.normalizedLabel.includes('action item'))?.label ||
+      defaultUpdatesHeading;
+    const actionText = meeting.actionItems
+      .map(
+        (a, i) =>
+          `${i + 1}. [${a.done ? 'DONE' : 'OPEN'}] ${a.text} — Owner: ${a.owner || 'Unassigned'}${a.dueDate ? ` (Due: ${a.dueDate})` : ''}`
+      )
+      .join(' | ');
+    const actionEvidence = mapSegmentsToEvidence(
+      meeting,
+      meeting.actionItems.flatMap((a) => a.sourceSegmentIds || []).slice(0, 4)
+    );
+    const fallbackEvidence =
+      actionEvidence.length > 0
+        ? actionEvidence
+        : (meeting.transcriptSegments || []).slice(0, 2).map((s) => ({
+            segmentId: s.id,
+            speaker: s.speakerName,
+            timestamp: s.timestamp,
+            quote: s.content.length > 220 ? `${s.content.slice(0, 217)}...` : s.content,
+          }));
+    const actionSig = computeNormalizedTextHash(actionText).split(':')[0].slice(0, 6);
+
+    proposals.push({
+      id: `PROP-${meeting.id}-ACTIONS`,
+      projectId,
+      meetingId: meeting.id,
+      meetingCode: meeting.meetingCode,
+      documentId: document.id,
+      documentFileName: document.fileName,
+      kind: 'action_item',
+      title: `Update ${meeting.actionItems.length} follow-up action item${meeting.actionItems.length === 1 ? '' : 's'} & owners`,
+      rationale:
+        'Synchronize assigned action items, completion status, and owners into Meeting Updates / Action Items.',
+      targetHeading: actionTargetHeading,
+      targetAnchorId: headings.find((h) => h.label === actionTargetHeading)?.id,
+      operation: 'append_after_heading',
+      expectedDocumentRevision: document.currentRevision,
+      expectedDocumentSha256: document.currentSha256,
+      proposedText: actionText,
+      selectedForSync: false,
+      evidence: fallbackEvidence,
+      evidenceState: fallbackEvidence.length > 0 ? 'supported' : 'no_evidence',
+      status: fallbackEvidence.length > 0 ? 'needs_review' : 'draft',
+      syncId: `sync-${meeting.meetingCode.toLowerCase()}-actions-${actionSig}`,
+    });
+  }
 
   // Grounded summary meeting record proposal (includes open questions explicitly labeled as Open / Unresolved)
   const allSpeakersEvidence = (meeting.transcriptSegments || [])
@@ -157,6 +210,7 @@ export function extractProposalsFromMeeting(
   ]
     .filter(Boolean)
     .join(' ');
+  const recordSig = computeNormalizedTextHash(meetingRecordText).split(':')[0].slice(0, 6);
 
   proposals.push({
     id: `PROP-${meeting.id}-RECORD`,
@@ -178,7 +232,7 @@ export function extractProposalsFromMeeting(
     evidence: summaryEvidence,
     evidenceState: summaryEvidence.length > 0 ? 'supported' : 'no_evidence',
     status: summaryEvidence.length > 0 ? 'needs_review' : 'draft',
-    syncId: `sync-${meeting.meetingCode.toLowerCase()}-record`,
+    syncId: `sync-${meeting.meetingCode.toLowerCase()}-record-${recordSig}`,
   });
 
   return proposals;

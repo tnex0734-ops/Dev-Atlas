@@ -75,6 +75,8 @@ export interface LivingDocument {
   updatedAt: string;
   linkedMeetingIds: string[];
   anchors?: DocxAnchorInfo[];
+  documentKind?: 'meeting-report' | 'existing-handbook';
+  sourceFingerprint?: string;
   isDemoData?: boolean;
   cloud?: {
     provider: 'microsoft-graph';

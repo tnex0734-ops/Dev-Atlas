@@ -200,4 +200,60 @@ describe('Living Docs — End-to-End Review & DOCX Patch Workflow UI', () => {
       { timeout: 6000 }
     );
   }, 20000);
+
+  it('auto-creates documented .docx for any meeting, live-updates on meeting edits, and previews Word (.docx) inside Report tab', async () => {
+    renderLivingDocsMeetingsApp();
+
+    const onboardingTitle = 'Onboarding Flow Simplification & Responsive Validation';
+    expect(await screen.findByText(onboardingTitle)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(onboardingTitle));
+
+    // Overview quick Documented Meeting Format strip
+    expect(await screen.findByText(/Documented Meeting Format \(\.docx\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /View \/ Sync Live \.docx/i })).toBeInTheDocument();
+
+    // Open Documentation Updates -> automatically generates formatted _Minutes.docx v1 and renders via docx-preview
+    fireEvent.click(screen.getByRole('button', { name: /View \/ Sync Live \.docx/i }));
+    await waitFor(
+      () => {
+        expect(screen.getAllByText(/_Minutes\.docx/i).length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText(/Live Meeting Report DOCX/i)).toBeInTheDocument();
+      },
+      { timeout: 5000 }
+    );
+    expect(renderedPreviewBlobs.length).toBeGreaterThanOrEqual(1);
+
+    // Edit executive summary in Overview -> live-updates existing meeting DOCX to v2 automatically
+    const nav = screen.getByRole('navigation', { name: 'Meeting sections' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Overview' }));
+    const editBtns = screen.getAllByRole('button', { name: /^Edit$/i });
+    fireEvent.click(editBtns[editBtns.length - 1]);
+    const summaryArea = screen.getAllByRole('textbox').find((el) =>
+      (el as HTMLTextAreaElement).value.length > 0
+    ) as HTMLTextAreaElement;
+    fireEvent.change(summaryArea, {
+      target: { value: 'LIVE DOC SYNC CHECK: Updated executive summary for Word binary.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save Summary/i }));
+
+    fireEvent.click(within(nav).getByRole('button', { name: /Documentation Updates/i }));
+    await waitFor(
+      () => {
+        expect(screen.getAllByText(/^Revision v2$/i).length).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 6000 }
+    );
+    const v2Blob = renderedPreviewBlobs[renderedPreviewBlobs.length - 1];
+    const v2Zip = await JSZip.loadAsync(await toUint8Array(v2Blob));
+    const v2Xml = await v2Zip.file('word/document.xml')!.async('string');
+    expect(v2Xml).toContain('LIVE DOC SYNC CHECK: Updated executive summary for Word binary.');
+
+    // Report tab includes Word (.docx) download button & Live Word Document (.docx) viewer toggle
+    fireEvent.click(within(nav).getByRole('button', { name: 'Report' }));
+    expect(screen.getByRole('button', { name: /^Word \(\.docx\)$/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Live Word Document \(\.docx\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Real OOXML \.docx compiled live from meeting outcomes/i)).toBeInTheDocument();
+    });
+  }, 20000);
 });

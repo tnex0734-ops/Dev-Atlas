@@ -109,7 +109,11 @@ export const DocxPreviewPanel: React.FC<DocxPreviewPanelProps> = ({
                 <p className="mt-1 text-xs text-[#52525b] flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="inline-flex items-center gap-1 font-medium text-[#3f3f46]">
                     <HardDrive className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
-                    Local demo document — stored in this browser
+                    {document.isDemoData && document.documentKind !== 'meeting-report'
+                      ? 'Local demo document — stored in this browser'
+                      : document.documentKind === 'meeting-report'
+                        ? 'Live Meeting Report DOCX — auto-updates from meeting data'
+                        : 'Existing Word document — stored & updated in this browser'}
                   </span>
                   <span aria-hidden="true">•</span>
                   <span className="font-mono tabular-nums">{sizeKb} KB</span>

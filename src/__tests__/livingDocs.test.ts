@@ -28,6 +28,9 @@ import {
   authorizeDocumentationReviewer,
   documentSyncService,
 } from '../services/livingDocs/documentSyncService';
+import {
+  generateMeetingDocxPackage,
+} from '../services/livingDocs/docxGeneratorService';
 import { documentRevisionService } from '../services/livingDocs/documentRevisionService';
 import { livingDocumentRepository } from '../services/livingDocs/livingDocumentRepository';
 import {
@@ -454,5 +457,80 @@ describe('Living Docs — DOCX Engine, Evidence Grounding & Revision Safety', ()
     // Honest cloud adapter status
     expect(new FirebaseStorageDocumentAdapter().getStatus().connected).toBe(false);
     expect(new MicrosoftGraphDocumentAdapter().getStatus().label).toMatch(/Not connected/i);
+  });
+
+  it('generates formatted Meeting Intelligence .docx files, live-updates to v2 when meeting data edits occur, and extracts action+summary proposals for existing docs', async () => {
+    const meeting = buildDemoLivingDocsMeeting();
+    const firstPkg = await generateMeetingDocxPackage(meeting);
+    const inspected = await inspectDocxPackage(firstPkg.bytes, firstPkg.fileName);
+
+    expect(inspected.valid).toBe(true);
+    expect(inspected.headings.some((h) => h.label.includes('Executive Summary'))).toBe(true);
+    expect(inspected.headings.some((h) => h.label.includes('Action Items'))).toBe(true);
+    expect(inspected.documentText).toContain(meeting.title);
+    expect(inspected.documentText).toContain('Maya Rao');
+
+    // Sync auto-report v1
+    const r1 = await livingDocumentRepository.ensureMeetingReportDocumentSynced({
+      projectId: 'ws-signals-flagship',
+      meeting,
+      actorUserId: 'user-pm',
+      actorRole: 'pm',
+    });
+    expect(r1.updated).toBe(true);
+    expect(r1.document.currentRevision).toBe(1);
+
+    // Repeating with unchanged meeting does not create spurious duplicate revision
+    const rSame = await livingDocumentRepository.ensureMeetingReportDocumentSynced({
+      projectId: 'ws-signals-flagship',
+      meeting,
+      actorUserId: 'user-pm',
+      actorRole: 'pm',
+    });
+    expect(rSame.updated).toBe(false);
+    expect(rSame.document.currentRevision).toBe(1);
+
+    // Editing meeting summary / adding an action item triggers live update -> immutable v2
+    const editedMeeting = {
+      ...meeting,
+      summary: 'LIVE UPDATED SUMMARY: Token expiry policy finalized with dual-region telemetry.',
+      actionItems: [
+        ...meeting.actionItems,
+        {
+          id: 'act-live-new',
+          text: 'Publish telemetry dashboards before GA cutover',
+          owner: 'Vikram Shah',
+          done: false,
+          category: 'assigned' as const,
+        },
+      ],
+    };
+    const r2 = await livingDocumentRepository.ensureMeetingReportDocumentSynced({
+      projectId: 'ws-signals-flagship',
+      meeting: editedMeeting,
+      actorUserId: 'user-pm',
+      actorRole: 'pm',
+    });
+    expect(r2.updated).toBe(true);
+    expect(r2.document.currentRevision).toBe(2);
+
+    const v2Zip = await JSZip.loadAsync(await toUint8Array(r2.blob));
+    const v2Xml = await v2Zip.file('word/document.xml')!.async('string');
+    expect(v2Xml).toContain('LIVE UPDATED SUMMARY');
+    expect(v2Xml).toContain('Publish telemetry dashboards before GA cutover');
+
+    // Verify existing-document extraction generates action item + summary proposals for general meetings
+    const standardMeeting = { ...editedMeeting, id: 'MTG-CUSTOM-99', meetingCode: 'MTG-099' };
+    const existingDocBlob = await buildMinimalSyntheticDocx();
+    const { document: customDoc } = await livingDocumentRepository.importDocxFile({
+      projectId: 'ws-custom',
+      file: existingDocBlob,
+      fileName: 'Existing_Architecture_Spec.docx',
+      importedBy: 'Architect',
+      importedRole: 'dev',
+    });
+    const extracted = extractProposalsFromMeeting(standardMeeting, customDoc, 'ws-custom');
+    expect(extracted.some((p) => p.kind === 'action_item')).toBe(true);
+    expect(extracted.some((p) => p.kind === 'meeting_record')).toBe(true);
   });
 });
