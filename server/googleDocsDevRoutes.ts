@@ -447,8 +447,17 @@ export async function handleGoogleDocsDevRoute(
         return true;
       }
       if (!updateResp.ok) {
+        let googleMsg = '';
+        try {
+          const errJson = (await updateResp.json()) as { error?: { message?: string } };
+          googleMsg = (errJson?.error?.message || '').replace(/[\r\n]+/g, ' ').slice(0, 180);
+        } catch {
+          googleMsg = '';
+        }
         ctx.sendJson(res, updateResp.status === 401 || updateResp.status === 403 ? updateResp.status : 502, {
-          error: `Google Docs batchUpdate failed (HTTP ${updateResp.status}).`,
+          error: googleMsg
+            ? `Google Docs batchUpdate failed (HTTP ${updateResp.status}): ${googleMsg}`
+            : `Google Docs batchUpdate failed (HTTP ${updateResp.status}).`,
         });
         return true;
       }
