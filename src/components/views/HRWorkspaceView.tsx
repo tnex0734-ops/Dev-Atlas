@@ -9,6 +9,7 @@ import {
   Lock,
   Mail,
   Plus,
+  RefreshCw,
   RotateCcw,
   Send,
   ShieldAlert,
@@ -1425,17 +1426,28 @@ export const HRWorkspaceView: React.FC = () => {
                 Customize the shortlisted or non-shortlisted message below, preview per recipient, and either send directly via server-side Gmail API (when OAuth is set in <code className="font-mono">.env.local</code>) or click <strong>Open in Gmail</strong> to send straight from your logged-in Gmail account.
               </p>
             </div>
-            <span
-              className={`font-mono text-[10px] px-2.5 py-1 rounded border font-semibold ${
-                emailApiStatus?.configured
-                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                  : 'bg-amber-50 text-amber-900 border-amber-200'
-              }`}
-            >
-              {emailApiStatus?.configured
-                ? `Gmail API Ready${emailApiStatus.senderHint ? ` (${emailApiStatus.senderHint})` : ''}`
-                : 'Gmail Web Compose Ready • Server OAuth Off'}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`font-mono text-[10px] px-2.5 py-1 rounded border font-semibold ${
+                  emailApiStatus?.configured
+                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                }`}
+              >
+                {emailApiStatus?.configured
+                  ? `Gmail API Ready${emailApiStatus.senderHint ? ` (${emailApiStatus.senderHint})` : ''}`
+                  : 'Gmail Web Compose Ready • Server OAuth Off'}
+              </span>
+              <button
+                type="button"
+                onClick={() => void fetchBackendEmailStatus().then(setEmailApiStatus)}
+                className="inline-flex items-center gap-1 rounded border border-[#E4DDD2] bg-[#FAF7F2] px-2 py-1 text-[10px] font-semibold text-[#52525b] hover:text-[#18181b] cursor-pointer"
+                title="Re-check .env.local / Vercel Gmail OAuth status"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <span>Re-check status</span>
+              </button>
+            </div>
           </div>
 
           {emailApiStatus && !emailApiStatus.configured && (
@@ -1774,6 +1786,7 @@ export const HRWorkspaceView: React.FC = () => {
                   <button
                     type="button"
                     disabled={
+                      Boolean(emailApiStatus && !emailApiStatus.configured) ||
                       isSendingGmail ||
                       emailPreviewBatch.messages.length === 0 ||
                       !emailHumanConfirmed ||

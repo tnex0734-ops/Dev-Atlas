@@ -409,11 +409,16 @@ async function sendViaGmailApi(options: {
 export function localDevApiPlugin(): Plugin {
   return {
     name: 'devatlas-local-api',
+    enforce: 'pre',
     apply: 'serve',
     configureServer(server) {
       const rootDir = server.config.root || process.cwd();
 
-      server.middlewares.use(async (req, res, next) => {
+      const apiMiddleware = async (
+        req: IncomingMessage,
+        res: ServerResponse,
+        next: () => void
+      ) => {
         const reqUrl = (req.url || '').split('?')[0];
         if (!reqUrl.startsWith('/api/')) {
           next();
@@ -429,25 +434,52 @@ export function localDevApiPlugin(): Plugin {
 
         // 1. Check Gmail server-side OAuth status (never returns secret values)
         if (req.method === 'GET' && reqUrl === '/api/hr/email/status') {
-          const hasStaticToken = Boolean(readServerEnvVar(rootDir, 'GMAIL_OAUTH_ACCESS_TOKEN'));
+          const staticToken = readServerEnvVar(rootDir, 'GMAIL_OAUTH_ACCESS_TOKEN');
           const hasRefreshSet = Boolean(
             readServerEnvVar(rootDir, 'GMAIL_CLIENT_ID') &&
               readServerEnvVar(rootDir, 'GMAIL_CLIENT_SECRET') &&
               readServerEnvVar(rootDir, 'GMAIL_REFRESH_TOKEN')
           );
-          const configured = hasStaticToken || hasRefreshSet;
           const sender = readServerEnvVar(rootDir, 'GMAIL_SENDER_ADDRESS');
+
+          let configured = Boolean(staticToken || hasRefreshSet);
+          let reason = hasRefreshSet
+            ? 'Server-side Gmail OAuth refresh credentials detected. Tokens auto-refresh safely.'
+            : 'Server-side Gmail OAuth token detected (expires ~1 hr; add refresh credentials for long-lived sending).';
+
+          if (!configured) {
+            reason =
+              'Server-side GMAIL_OAUTH_ACCESS_TOKEN is not set in .env.local. Use "Open in Gmail" to send directly from your browser, or configure OAuth in .env.local.';
+          } else if (!hasRefreshSet && staticToken) {
+            try {
+              const infoResp = await fetch(
+                `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(staticToken)}`,
+                { signal: AbortSignal.timeout(2500) }
+              );
+              if (!infoResp.ok) {
+                configured = false;
+                reason =
+                  'Your GMAIL_OAUTH_ACCESS_TOKEN in .env.local has expired (Google tokens expire after 1 hour). Refresh it in OAuth Playground or add GMAIL_CLIENT_ID + GMAIL_CLIENT_SECRET + GMAIL_REFRESH_TOKEN, or use "Open in Gmail" right away.';
+              } else {
+                const infoJson = (await infoResp.json()) as { scope?: string };
+                if (infoJson.scope && !infoJson.scope.includes('gmail.send')) {
+                  configured = false;
+                  reason =
+                    'GMAIL_OAUTH_ACCESS_TOKEN is missing https://www.googleapis.com/auth/gmail.send scope. Re-authorize with gmail.send or use "Open in Gmail".';
+                }
+              }
+            } catch {
+              // Network offline during status check; let send endpoint attempt call or fail clearly
+            }
+          }
+
           sendJson(res, 200, {
             configured,
             requiresAuthKey: false,
             provider: configured ? 'gmail-api' : 'unconfigured',
-            senderHint: maskEmailHint(sender),
-            autoRefreshEnabled: hasRefreshSet,
-            reason: configured
-              ? hasRefreshSet
-                ? 'Server-side Gmail OAuth refresh credentials detected. Tokens auto-refresh safely.'
-                : 'Server-side Gmail OAuth token detected (expires ~1 hr; add refresh credentials for long-lived sending).'
-              : 'Server-side GMAIL_OAUTH_ACCESS_TOKEN is not set in .env.local. Use "Open in Gmail" to send directly from your browser, or configure server-side OAuth in .env.local.',
+            senderHint: configured ? maskEmailHint(sender) : null,
+            autoRefreshEnabled: configured && hasRefreshSet,
+            reason,
           });
           return;
         }
@@ -617,6 +649,17 @@ export function localDevApiPlugin(): Plugin {
         if (handledGraphify) return;
 
         sendJson(res, 404, { error: 'Unknown API route.' });
+      };
+
+      // Insert at index 0 so /api/* never falls through to Vite's transformMiddleware
+      // even when Vercel serverless files exist under api/**/*.ts on disk.
+      server.middlewares.stack.unshift({
+        route: '',
+        handle: apiMiddleware as unknown as (
+          req: IncomingMessage,
+          res: ServerResponse,
+          next: (err?: unknown) => void
+        ) => void,
       });
     },
   };
